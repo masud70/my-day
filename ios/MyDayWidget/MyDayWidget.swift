@@ -53,6 +53,8 @@ struct Payload: Decodable {
     let use24h: Bool
     let showSeconds: Bool?
     let showHijri: Bool?
+    /// The background colour chosen in the app ("#RRGGBB"), or nil for the usual one.
+    let bg: String?
     let unit: String?
     let calendarAllowed: Bool?
     let weather: Weather?
@@ -194,11 +196,29 @@ private enum Palette {
 }
 
 private struct Theme {
+    /// Light text (on a dark background) or dark text.
     let dark: Bool
-    var bg: Color { dark ? Palette.midnight : .white }
+    /// A background colour chosen in the app.
+    var custom: Color? = nil
+
+    /// The phone's mode, or the chosen colour with text that suits it:
+    /// dark text on colours above about 21% luminance, light text otherwise.
+    init(scheme: ColorScheme, hex: String?) {
+        if let hex, hex.hasPrefix("#"), let v = UInt64(hex.dropFirst(), radix: 16) {
+            let r = Double((v >> 16) & 0xFF) / 255, g = Double((v >> 8) & 0xFF) / 255, b = Double(v & 0xFF) / 255
+            func lin(_ c: Double) -> Double { c <= 0.03928 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4) }
+            let luminance = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+            dark = luminance <= 0.21
+            custom = Color(red: r, green: g, blue: b)
+        } else {
+            dark = scheme == .dark
+        }
+    }
+
+    var bg: Color { custom ?? (dark ? Palette.midnight : .white) }
     var fg: Color { dark ? Palette.daylight : Palette.midnight }
-    var muted: Color { dark ? Palette.nightMuted : Palette.slate }
-    var line: Color { dark ? Palette.nightLine : Palette.line }
+    var muted: Color { custom != nil ? fg.opacity(0.7) : (dark ? Palette.nightMuted : Palette.slate) }
+    var line: Color { custom != nil ? fg.opacity(0.2) : (dark ? Palette.nightLine : Palette.line) }
 }
 
 private func weatherSymbol(_ key: String) -> String {
@@ -229,7 +249,7 @@ struct MyDayWidgetView: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let theme = Theme(dark: scheme == .dark)
+        let theme = Theme(scheme: scheme, hex: entry.payload?.bg)
         Group {
             if entry.payload == nil {
                 VStack(spacing: 6) {

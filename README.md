@@ -4,7 +4,7 @@
 
 A Flutter app for iPhone and Android that shows the time and date, weather,
 prayer times and calendar events. It has a tab for each, a Home tab that sums
-up the day, and home-screen widgets in six designs. The Hijri date is optional
+up the day, and home-screen widgets in eight designs. The Hijri date is optional
 (Settings › Prayer times).
 
 **Download:** [latest Android release](https://github.com/masud70/my-day/releases/latest) ·
@@ -52,6 +52,8 @@ up the day, and home-screen widgets in six designs. The Hijri date is optional
 | Agenda | 4×3 | Big date, weather, next prayer, the next 7 days of events grouped by day (scroll) | Calendar / Weather |
 | Forecast | 4×2 | Weather with the next six hours, time, next prayer | Weather |
 | Square | 2×2 | Time, date, temperature, next prayer | Home |
+| Time & weather | 4×1 | Classic's first section on its own: time and date with the weather | Home / Weather |
+| Prayers & events | 4×2 | Classic's other two sections: prayer times and the week's events (hidden on very short widgets) | Prayer / Calendar |
 
 The **Add** buttons in Settings › Widget designs ask the launcher to place
 the widget. On Xiaomi, Redmi and POCO phones, MIUI silently ignores that until
@@ -59,11 +61,16 @@ My Day has **Other permissions › Home screen shortcuts**; the app checks for
 this and opens that page. The widgets use the app's fonts (`res/font`); MIUI
 draws widgets in the phone's system font instead.
 
-How see-through the widgets are is a setting (Settings › Widget designs ›
-Background opacity, 90% to start). Each layout draws its background as an
-`ImageView` under the content (`widget_bg`), and the renderer sets its alpha.
-On Android 12 and later Classic takes its colour from the wallpaper (Material
-You), light or dark with the system (`res/color-v31`, `res/color-night-v31`).
+The background's colour and opacity are settings (Settings › Widget designs ›
+Background colour, and Background opacity, 90% to start). Each layout draws
+its background as an `ImageView` under the content (`widget_bg`); the renderer
+sets its alpha and, for a chosen colour, tints it. Text has to suit the
+colour, so `tool/gen_widgets.py` writes two copies of every layout, `_ondark`
+(light text) and `_onlight` (dark text), and the renderer picks one from the
+colour's luminance. With no colour chosen, each design keeps its own colours,
+light or dark with the system; on Android 12 and later Classic takes its
+colour from the wallpaper (Material You; `res/color-v31`,
+`res/color-night-v31`). The iPhone widget takes the chosen colour too.
 
 Times always read "AM"/"PM", whatever the phone's language: some English
 locales write "a.m.", so the widgets set the AM/PM text themselves.

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_fg_ondark">#FFFFF4E0</color>
+    <color name="widget_muted_ondark">#B3FFFFFF</color>
+    <color name="widget_line_ondark">#33FFFFFF</color>
+    <color name="widget_accent_text_ondark">#FFF5A524</color>
+    <color name="widget_fg_onlight">#FF16213E</color>
+    <color name="widget_muted_onlight">#A616213E</color>
+    <color name="widget_line_onlight">#2616213E</color>
+    <color name="widget_accent_text_onlight">#FFA45F00</color>
+</resources>

@@ -192,35 +192,61 @@ def section_line(ind):
                                       layout_marginBottom='8dp', background='@color/widget_classic_line'))
 
 
-classic = root([
-    row(4, [
-        col(8, [
-            time_block(12, 38, 18),
-            clock(12, 'date', 'EEEE, d MMMM', 14, 'widget_fg', layout_marginTop='4dp'),
-            text(12, 'hijri', 12, 'widget_muted', layout_marginTop='2dp', ellipsize='end', visibility='gone'),
+def classic_top(ind):
+    """Classic's first section: time and date | weather."""
+    return row(ind, [
+        col(ind + 4, [
+            time_block(ind + 8, 38, 18),
+            clock(ind + 8, 'date', 'EEEE, d MMMM', 14, 'widget_fg', layout_marginTop='4dp'),
+            text(ind + 8, 'hijri', 12, 'widget_muted', layout_marginTop='2dp', ellipsize='end', visibility='gone'),
         ], w='0dp', id='@+id/area_clock', layout_weight='1'),
-        col(8, [
-            temp_block(12, 26, icon=22),
-            text(12, 'feels_long', 13, 'widget_fg', bold=True, layout_marginTop='3dp'),
+        col(ind + 4, [
+            temp_block(ind + 8, 26, icon=22),
+            text(ind + 8, 'feels_long', 13, 'widget_fg', bold=True, layout_marginTop='3dp'),
             # Capped so a long condition never squeezes the clock.
-            text(12, 'desc_hilo', 12, 'widget_muted', layout_marginTop='2dp', maxWidth='150dp', ellipsize='end'),
+            text(ind + 8, 'desc_hilo', 12, 'widget_muted', layout_marginTop='2dp', maxWidth='150dp', ellipsize='end'),
         ], id='@+id/area_weather', gravity='end', layout_marginStart='8dp'),
-    ], gravity='center_vertical'),
-    section_line(4),
-    col(4, [
-        row(8, [
-            text(12, None, 11, 'widget_muted', bold=True, w='0dp', layout_weight='1', letterSpacing='0.08',
+    ], gravity='center_vertical')
+
+
+def classic_prayers(ind):
+    """Classic's second section: "Prayer times", the next prayer, the five times."""
+    return col(ind, [
+        row(ind + 4, [
+            text(ind + 8, None, 11, 'widget_muted', bold=True, w='0dp', layout_weight='1', letterSpacing='0.08',
                  textAllCaps='true', text='Prayer times'),
-            next_prayer(12, 12, 13, 'widget_fg', bold=True),
+            next_prayer(ind + 8, 12, 13, 'widget_fg', bold=True),
         ], gravity='center_vertical'),
-        prayers(8, top='5dp', id=None),
-    ], w='match_parent', id='@+id/area_prayers'),
-    view('FrameLayout', 4, A(id='@+id/events_line', layout_width='match_parent', layout_height='1dp',
-                             layout_marginTop='8dp', background='@color/widget_classic_line')),
-    events_list(4, chevron=True, top='8dp'),
+        prayers(ind + 4, top='5dp', id=None),
+    ], w='match_parent', id='@+id/area_prayers')
+
+
+def classic_events(ind):
+    """Classic's third section: a line, then the week's events."""
+    return [
+        view('FrameLayout', ind, A(id='@+id/events_line', layout_width='match_parent', layout_height='1dp',
+                                   layout_marginTop='8dp', background='@color/widget_classic_line')),
+        events_list(ind, chevron=True, top='8dp'),
+    ]
+
+
+classic = root([
+    classic_top(4),
+    section_line(4),
+    classic_prayers(4),
+    *classic_events(4),
 ], bg='widget_bg_classic', pad_h=16, pad_t=14, pad_b=10,
-   comment='Classic: time and weather, prayer times, and today\'s events on one surface.')
+   comment='Classic: time and weather, prayer times, and the week\'s events on one surface.')
 write('layout/widget_main.xml', classic)
+
+# ---------------------------------------------------------------- Classic, split in two
+# Classic's first section on its own, and its other two together: the same
+# views, sizes and spacing, so the pair looks like a Classic cut in half.
+write('layout/widget_top.xml', root([classic_top(4)], bg='widget_bg_classic', pad_h=16, pad_t=14, pad_b=14,
+                                    comment='Time & weather: Classic\'s first section.'))
+write('layout/widget_plan.xml', root([classic_prayers(4), *classic_events(4)], bg='widget_bg_classic',
+                                     pad_h=16, pad_t=14, pad_b=10, gravity='top',
+                                     comment='Prayers & events: Classic\'s second and third sections.'))
 
 # ---------------------------------------------------------------- Glance
 # One slim band: time | date and next prayer | temperature.
@@ -578,6 +604,8 @@ STYLES = [
     ('widget_agenda_info', 'widget_agenda', 4, 3, 250, 180, 'widget_desc_agenda', 500),
     ('widget_forecast_info', 'widget_forecast', 4, 2, 250, 140, 'widget_desc_forecast', 260),
     ('widget_square_info', 'widget_square', 2, 2, 110, 110, 'widget_desc_square', 220),
+    ('widget_top_info', 'widget_top', 4, 1, 250, 50, 'widget_desc_top', 200),
+    ('widget_plan_info', 'widget_plan', 4, 2, 250, 120, 'widget_desc_plan', 480),
 ]
 for name, layout, cw, ch, mw, mh, desc, maxh in STYLES:
     write(f'xml/{name}.xml', f'''
@@ -608,12 +636,49 @@ write('values/widget_strings.xml', '''
     <string name="widget_name_agenda">My Day · Agenda</string>
     <string name="widget_name_forecast">My Day · Forecast</string>
     <string name="widget_name_square">My Day · Square</string>
+    <string name="widget_name_top">My Day · Time &amp; weather</string>
+    <string name="widget_name_plan">My Day · Prayers &amp; events</string>
     <string name="widget_desc_classic">Everything at once: time, weather, prayers and today\\'s events</string>
     <string name="widget_desc_glance">A slim band: time, date, next prayer and temperature</string>
     <string name="widget_desc_prayer">The next prayer, large, with all five times</string>
     <string name="widget_desc_agenda">Today\\'s events, with the date and weather</string>
     <string name="widget_desc_forecast">The weather now and over the next hours</string>
     <string name="widget_desc_square">A small square: time, temperature and next prayer</string>
+    <string name="widget_desc_top">Classic\\'s top: the time and date with the weather</string>
+    <string name="widget_desc_plan">Classic\\'s lower half: prayer times and the week\\'s events</string>
 </resources>
 ''')
+# ---------------------------------------------------------------- Background colour
+# With a background colour chosen in the app, the renderer tints the
+# background and switches to one of these copies of each layout: light text
+# for dark colours (_ondark), dark text for light ones (_onlight). The normal
+# layouts follow the phone's light or dark mode instead.
+TONES = {
+    'ondark': dict(fg='#FFFFF4E0', muted='#B3FFFFFF', line='#33FFFFFF', accent_text='#FFF5A524'),
+    'onlight': dict(fg='#FF16213E', muted='#A616213E', line='#2616213E', accent_text='#FFA45F00'),
+}
+TONED = {  # colour in the normal layouts -> colour in the copies
+    'widget_fg': 'fg', 'poster_fg': 'fg',
+    'widget_muted': 'muted', 'poster_muted': 'muted',
+    'widget_line': 'line', 'widget_classic_line': 'line',
+    'widget_accent_text': 'accent_text',
+}
+TINTED = ['ic_chevron', 'ic_place']  # drawables drawn in widget_muted
+LAYOUTS = ['widget_main', 'widget_glance', 'widget_prayer', 'widget_agenda', 'widget_forecast', 'widget_square',
+           'widget_top', 'widget_plan', 'widget_event_row', 'widget_agenda_row', 'widget_day_header']
+write('values/widget_tone_colors.xml', '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n' + ''.join(
+    f'    <color name="widget_{k}_{tone}">{v}</color>\n' for tone, c in TONES.items() for k, v in c.items()
+) + '</resources>\n')
+for name in LAYOUTS:
+    with open(os.path.join(RES, f'layout/{name}.xml')) as f:
+        base = f.read()
+    for tone in TONES:
+        out = base
+        for colour, key in TONED.items():
+            out = out.replace(f'@color/{colour}"', f'@color/widget_{key}_{tone}"')
+        for d in TINTED:
+            out = out.replace(f'android:src="@drawable/{d}"',
+                              f'android:src="@drawable/{d}"\n{" " * 0}    android:tint="@color/widget_muted_{tone}"')
+        write(f'layout/{name}_{tone}.xml', out)
+
 print('ok')

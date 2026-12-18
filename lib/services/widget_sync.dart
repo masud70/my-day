@@ -28,6 +28,8 @@ class WidgetSync {
     'app.myday.my_day.AgendaWidget',
     'app.myday.my_day.ForecastWidget',
     'app.myday.my_day.SquareWidget',
+    'app.myday.my_day.TopWidget',
+    'app.myday.my_day.PlanWidget',
   ];
   static const payloadKey = 'payload';
 
@@ -143,6 +145,7 @@ class WidgetSync {
       'use24h': s.use24h,
       'showSeconds': s.showSeconds,
       'opacity': s.widgetOpacity,
+      'bg': s.widgetColor == null ? null : '#${(s.widgetColor! & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}',
       'showHijri': s.showHijri,
       'unit': (w?.fahrenheit ?? s.fahrenheit) ? 'F' : 'C',
       'calendarAllowed': d.calendarAllowed,

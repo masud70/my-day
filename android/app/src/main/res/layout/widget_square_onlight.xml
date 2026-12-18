@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Square: a 2x2 poster. -->
+<FrameLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+    <ImageView
+        android:id="@+id/widget_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:src="@drawable/widget_bg_sunrise"
+        android:scaleType="fitXY"
+        android:importantForAccessibility="no" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="top"
+        android:orientation="vertical"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="12dp">
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:id="@+id/area_clock">
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:baselineAligned="true">
+            <TextClock
+                android:id="@+id/time"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:format12Hour="h:mm"
+                android:format24Hour="h:mm"
+                android:fontFamily="@font/space_grotesk"
+                android:includeFontPadding="false"
+                android:textColor="@color/widget_fg_onlight"
+                android:textSize="30sp"
+                android:maxLines="1"
+                android:textStyle="bold" />
+            <TextClock
+                android:id="@+id/seconds"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:format12Hour=":ss"
+                android:format24Hour=":ss"
+                android:fontFamily="@font/space_grotesk"
+                android:includeFontPadding="false"
+                android:textColor="@color/widget_muted_onlight"
+                android:textSize="13sp"
+                android:maxLines="1"
+                android:textStyle="bold" />
+            <TextView
+                android:id="@+id/ampm"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:fontFamily="@font/inter"
+                android:includeFontPadding="false"
+                android:textColor="@color/widget_muted_onlight"
+                android:textSize="12sp"
+                android:maxLines="1"
+                android:textStyle="bold" />
+        </LinearLayout>
+        <TextClock
+            android:id="@+id/date"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:format12Hour="EEE, d MMM"
+            android:format24Hour="EEE, d MMM"
+            android:layout_marginTop="3dp"
+            android:fontFamily="@font/inter"
+            android:includeFontPadding="false"
+            android:textColor="@color/widget_fg_onlight"
+            android:textSize="13sp"
+            android:maxLines="1"
+            android:textStyle="bold" />
+    </LinearLayout>
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:id="@+id/area_weather"
+        android:layout_marginTop="8dp">
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+            <ImageView
+                android:id="@+id/weather_icon"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:src="@drawable/ic_w_cloud"
+                android:importantForAccessibility="no" />
+            <TextView
+                android:id="@+id/temp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="5dp"
+                android:fontFamily="@font/inter"
+                android:includeFontPadding="false"
+                android:textColor="@color/widget_fg_onlight"
+                android:textSize="16sp"
+                android:maxLines="1"
+                android:textStyle="bold" />
+        </LinearLayout>
+        <TextView
+            android:id="@+id/feels_short"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:fontFamily="@font/inter"
+            android:includeFontPadding="false"
+            android:textColor="@color/widget_muted_onlight"
+            android:textSize="11sp"
+            android:maxLines="1" />
+    </LinearLayout>
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:id="@+id/area_prayers"
+        android:background="@drawable/widget_pill_solid"
+        android:gravity="center"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp">
+        <TextView
+            android:id="@+id/next_label"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/inter"
+            android:includeFontPadding="false"
+            android:textColor="@color/widget_on_accent"
+            android:textSize="12sp"
+            android:maxLines="1"
+            android:textStyle="bold" />
+        <Chronometer
+            android:id="@+id/next_timer"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:fontFamily="@font/inter"
+            android:textColor="@color/widget_on_accent"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+    </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

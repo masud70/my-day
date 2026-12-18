@@ -22,6 +22,9 @@ class AppSettings {
   /// How solid the Android widgets' background is, in percent (0-100).
   final int widgetOpacity;
 
+  /// The widgets' background colour (0xAARRGGBB), or null for each design's own.
+  final int? widgetColor;
+
   const AppSettings({
     this.method = CalculationMethod.north_america,
     this.madhab = Madhab.shafi,
@@ -33,6 +36,7 @@ class AppSettings {
     this.forecastDays = 7,
     this.calendarIds = const {},
     this.widgetOpacity = 90,
+    this.widgetColor,
   });
 
   AppSettings copyWith({
@@ -46,6 +50,7 @@ class AppSettings {
     int? forecastDays,
     Set<String>? calendarIds,
     int? widgetOpacity,
+    int? Function()? widgetColor,
   }) =>
       AppSettings(
         method: method ?? this.method,
@@ -58,6 +63,7 @@ class AppSettings {
         forecastDays: forecastDays ?? this.forecastDays,
         calendarIds: calendarIds ?? this.calendarIds,
         widgetOpacity: widgetOpacity ?? this.widgetOpacity,
+        widgetColor: widgetColor != null ? widgetColor() : this.widgetColor,
       );
 
   Map<String, dynamic> toJson() => {
@@ -71,6 +77,7 @@ class AppSettings {
         'forecastDays': forecastDays,
         'calendarIds': calendarIds.toList(),
         'widgetOpacity': widgetOpacity,
+        'widgetColor': widgetColor,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> j) => AppSettings(
@@ -87,6 +94,7 @@ class AppSettings {
         forecastDays: j['forecastDays'] as int? ?? 7,
         calendarIds: {...(j['calendarIds'] as List? ?? const []).cast<String>()},
         widgetOpacity: ((j['widgetOpacity'] as int?) ?? 90).clamp(0, 100),
+        widgetColor: j['widgetColor'] as int?,
       );
 }
 

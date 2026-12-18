@@ -34,20 +34,63 @@ import kotlin.math.ceil
  * show. The layouts are written by tool/gen_widgets.py.
  */
 enum class WidgetStyle(
-    val layout: Int,
-    /** Row layout of the events list, or 0 when the design has no list. */
-    val rowLayout: Int,
+    val layout: Layouts,
+    /** Row layouts of the events list, or null when the design has no list. */
+    val rowLayout: Layouts?,
     /** Where a tap on the background goes. */
     val homeTab: String,
     /** The design shows the next prayer's name on its own line. */
     val nextNameApart: Boolean = false,
 ) {
-    CLASSIC(R.layout.widget_main, R.layout.widget_event_row, "home"),
-    GLANCE(R.layout.widget_glance, 0, "home", nextNameApart = true),
-    PRAYER(R.layout.widget_prayer, 0, "prayer", nextNameApart = true),
-    AGENDA(R.layout.widget_agenda, R.layout.widget_agenda_row, "calendar"),
-    FORECAST(R.layout.widget_forecast, 0, "weather"),
-    SQUARE(R.layout.widget_square, 0, "home"),
+    CLASSIC(Layouts(R.layout.widget_main, R.layout.widget_main_ondark, R.layout.widget_main_onlight), EVENT_ROWS, "home"),
+    GLANCE(Layouts(R.layout.widget_glance, R.layout.widget_glance_ondark, R.layout.widget_glance_onlight), null, "home", nextNameApart = true),
+    PRAYER(Layouts(R.layout.widget_prayer, R.layout.widget_prayer_ondark, R.layout.widget_prayer_onlight), null, "prayer", nextNameApart = true),
+    AGENDA(Layouts(R.layout.widget_agenda, R.layout.widget_agenda_ondark, R.layout.widget_agenda_onlight),
+        Layouts(R.layout.widget_agenda_row, R.layout.widget_agenda_row_ondark, R.layout.widget_agenda_row_onlight), "calendar"),
+    FORECAST(Layouts(R.layout.widget_forecast, R.layout.widget_forecast_ondark, R.layout.widget_forecast_onlight), null, "weather"),
+    SQUARE(Layouts(R.layout.widget_square, R.layout.widget_square_ondark, R.layout.widget_square_onlight), null, "home"),
+
+    /** Classic's first section on its own: time and date with the weather. */
+    TOP(Layouts(R.layout.widget_top, R.layout.widget_top_ondark, R.layout.widget_top_onlight), null, "home"),
+
+    /** Classic's other two sections: prayer times and the week's events. */
+    PLAN(Layouts(R.layout.widget_plan, R.layout.widget_plan_ondark, R.layout.widget_plan_onlight), EVENT_ROWS, "prayer"),
+}
+
+private val EVENT_ROWS = Layouts(R.layout.widget_event_row, R.layout.widget_event_row_ondark, R.layout.widget_event_row_onlight)
+private val DAY_HEADER = Layouts(R.layout.widget_day_header, R.layout.widget_day_header_ondark, R.layout.widget_day_header_onlight)
+
+/**
+ * Whose colours the text uses: the phone's light or dark mode (AUTO), or,
+ * with a background colour chosen in the app, light text on a dark colour or
+ * dark text on a light one.
+ */
+enum class Tone { AUTO, ON_DARK, ON_LIGHT }
+
+/** One layout in the three tones (tool/gen_widgets.py writes the copies). */
+class Layouts(private val auto: Int, private val onDark: Int, private val onLight: Int) {
+    fun of(tone: Tone): Int = when (tone) {
+        Tone.AUTO -> auto
+        Tone.ON_DARK -> onDark
+        Tone.ON_LIGHT -> onLight
+    }
+}
+
+/** Text colours for a tone. */
+internal class Palette(context: Context, tone: Tone) {
+    private val pick = { auto: Int, dark: Int, light: Int ->
+        context.getColor(
+            when (tone) {
+                Tone.AUTO -> auto
+                Tone.ON_DARK -> dark
+                Tone.ON_LIGHT -> light
+            },
+        )
+    }
+    val fg = pick(R.color.widget_fg, R.color.widget_fg_ondark, R.color.widget_fg_onlight)
+    val muted = pick(R.color.widget_muted, R.color.widget_muted_ondark, R.color.widget_muted_onlight)
+    val accentText = pick(R.color.widget_accent_text, R.color.widget_accent_text_ondark, R.color.widget_accent_text_onlight)
+    val onAccent = context.getColor(R.color.widget_on_accent)
 }
 
 /** Base for every design: draws on update and on resize. */
@@ -59,7 +102,7 @@ abstract class MyDayWidgetBase(private val style: WidgetStyle) : HomeWidgetProvi
         widgetData: SharedPreferences,
     ) {
         for (id in appWidgetIds) draw(context, appWidgetManager, id, widgetData)
-        if (style.rowLayout != 0) {
+        if (style.rowLayout != null) {
             // The list rows come from EventsWidgetService; ask it to rebuild them.
             @Suppress("DEPRECATION")
             appWidgetManager.notifyAppWidgetViewDataChanged(appWidgetIds, R.id.events_list)
@@ -76,7 +119,8 @@ abstract class MyDayWidgetBase(private val style: WidgetStyle) : HomeWidgetProvi
     }
 
     private fun draw(context: Context, manager: AppWidgetManager, id: Int, data: SharedPreferences) {
-        val views = RemoteViews(context.packageName, style.layout)
+        val tone = Payload.load(data)?.tone ?: Tone.AUTO
+        val views = RemoteViews(context.packageName, style.layout.of(tone))
         val options = manager.getAppWidgetOptions(id)
         WidgetRenderer.render(context, views, style, id, data, heightDp(context, options), widthDp(context, options))
         manager.updateAppWidget(id, views)
@@ -106,6 +150,8 @@ class PrayerWidget : MyDayWidgetBase(WidgetStyle.PRAYER)
 class AgendaWidget : MyDayWidgetBase(WidgetStyle.AGENDA)
 class ForecastWidget : MyDayWidgetBase(WidgetStyle.FORECAST)
 class SquareWidget : MyDayWidgetBase(WidgetStyle.SQUARE)
+class TopWidget : MyDayWidgetBase(WidgetStyle.TOP)
+class PlanWidget : MyDayWidgetBase(WidgetStyle.PLAN)
 
 internal data class Prayer(val name: String, val at: Long, val isPrayer: Boolean)
 
@@ -119,6 +165,20 @@ internal class Payload(val json: JSONObject) {
     val showSeconds = json.optBoolean("showSeconds", true)
     /** Background opacity, 0-100. */
     val opacity = json.optInt("opacity", DEFAULT_OPACITY).coerceIn(0, 100)
+
+    /** The background colour chosen in the app, or null for each design's own. */
+    val background: Int? = json.optString("bg").takeIf { it.startsWith("#") }
+        ?.let { runCatching { Color.parseColor(it) }.getOrNull() }
+
+    /**
+     * Dark text on a colour lighter than about 21% luminance, where it has
+     * more contrast than light text; light text otherwise.
+     */
+    val tone: Tone = when {
+        background == null -> Tone.AUTO
+        Color.luminance(background) > 0.21f -> Tone.ON_LIGHT
+        else -> Tone.ON_DARK
+    }
     val showHijri = json.optBoolean("showHijri", false)
     val unit = "°" + json.optString("unit", "C")
     val calendarAllowed = json.optBoolean("calendarAllowed", false)
@@ -283,6 +343,9 @@ private object WidgetRenderer {
     private const val CLASSIC_EVENTS_DP = 200
     private const val CLASSIC_FULL_DATE_DP = 340
 
+    // Prayers & events: the prayer times always show; the events from this height.
+    private const val PLAN_EVENTS_DP = 150
+
     fun render(context: Context, views: RemoteViews, style: WidgetStyle, widgetId: Int, prefs: SharedPreferences, heightDp: Int, widthDp: Int = 360) {
         // Taps: each part opens its own tab.
         views.setOnClickPendingIntent(R.id.widget_root, openTab(context, style.homeTab))
@@ -301,17 +364,25 @@ private object WidgetRenderer {
         views.setCharSequence(R.id.time, "setFormat24Hour", clock)
         views.setViewVisibility(R.id.ampm, if (use24h) View.GONE else View.VISIBLE)
         views.setTextViewText(R.id.ampm, amPm(System.currentTimeMillis()))
-        // The background is an ImageView under the content, so its alpha can change.
+        // The background is an ImageView under the content, so its alpha and
+        // colour can change. A colour filter of 0 leaves the design's own.
         views.setInt(R.id.widget_bg, "setImageAlpha", Math.round((p?.opacity ?: DEFAULT_OPACITY) * 2.55f))
+        views.setInt(R.id.widget_bg, "setColorFilter", p?.background?.let { it or 0xFF000000.toInt() } ?: 0)
         views.setViewVisibility(R.id.seconds, if (p?.showSeconds != false) View.VISIBLE else View.GONE)
 
-        if (style == WidgetStyle.CLASSIC) {
+        if (style == WidgetStyle.CLASSIC || style == WidgetStyle.TOP) {
             val scale = context.resources.configuration.fontScale.coerceAtLeast(1f)
             // On narrow widgets the date drops to "Thu, 17 December".
             val dateFormat = if (widthDp < CLASSIC_FULL_DATE_DP * scale) "EEE, d MMMM" else "EEEE, d MMMM"
             views.setCharSequence(R.id.date, "setFormat12Hour", dateFormat)
             views.setCharSequence(R.id.date, "setFormat24Hour", dateFormat)
             val events = if (heightDp >= CLASSIC_EVENTS_DP * scale) View.VISIBLE else View.GONE
+            views.setViewVisibility(R.id.area_events, events)
+            views.setViewVisibility(R.id.events_line, events)
+        }
+        if (style == WidgetStyle.PLAN) {
+            val scale = context.resources.configuration.fontScale.coerceAtLeast(1f)
+            val events = if (heightDp >= PLAN_EVENTS_DP * scale) View.VISIBLE else View.GONE
             views.setViewVisibility(R.id.area_events, events)
             views.setViewVisibility(R.id.events_line, events)
         }
@@ -336,7 +407,22 @@ private object WidgetRenderer {
 
         renderPrayers(context, views, style, p, today, tomorrow, now, narrow)
 
-        if (style.rowLayout != 0) renderEvents(context, views, style, widgetId, p, now)
+        if (style.rowLayout != null) renderEvents(context, views, style, widgetId, p, now)
+    }
+
+    /**
+     * A weather icon. The cloud icons are drawn in the text colour of the
+     * phone's mode, so with a chosen background they are tinted to match the
+     * text; the sun and moon keep their amber.
+     */
+    private fun setIcon(views: RemoteViews, id: Int, key: String, p: Payload) {
+        views.setImageViewResource(id, iconFor(key))
+        val tint = when (p.tone) {
+            Tone.AUTO -> 0
+            Tone.ON_DARK -> if (key == "sun" || key == "moon") 0 else 0xFFFFF4E0.toInt()
+            Tone.ON_LIGHT -> if (key == "sun" || key == "moon") 0 else 0xFF16213E.toInt()
+        }
+        views.setInt(id, "setColorFilter", tint)
     }
 
     private fun renderWeather(views: RemoteViews, p: Payload, today: JSONObject?, now: Long, narrow: Boolean) {
@@ -351,7 +437,7 @@ private object WidgetRenderer {
             return
         }
         val unit = p.unit
-        views.setImageViewResource(R.id.weather_icon, iconFor(weather.optString("icon")))
+        setIcon(views, R.id.weather_icon, weather.optString("icon"), p)
         views.setTextViewText(R.id.temp, "${weather.optInt("temp")}$unit")
         val feels = if (weather.has("feels")) "Feels like ${weather.optInt("feels")}$unit" else ""
         views.setTextViewText(R.id.feels_short, if (weather.has("feels")) "Feels ${weather.optInt("feels")}°" else "")
@@ -385,7 +471,7 @@ private object WidgetRenderer {
                 hourTimes[i],
                 if (i == 0) "Now" else if (p.use24h) formatTime(h.at, true) else "${SimpleDateFormat("h", Locale.getDefault()).format(Date(h.at))} ${amPm(h.at)}",
             )
-            views.setImageViewResource(hourIcons[i], iconFor(h.icon))
+            setIcon(views, hourIcons[i], h.icon, p)
             views.setTextViewText(hourTemps[i], "${h.temp}°")
         }
     }
@@ -406,9 +492,10 @@ private object WidgetRenderer {
         val next = prayers.firstOrNull { it.isPrayer && it.at > now }
             ?: tomorrow?.let { Payload.parsePrayers(it).firstOrNull { x -> x.isPrayer } }
 
-        val fg = context.getColor(R.color.widget_fg)
-        val muted = context.getColor(R.color.widget_muted)
-        val onAccent = context.getColor(R.color.widget_on_accent)
+        val palette = Palette(context, p.tone)
+        val fg = palette.fg
+        val muted = palette.muted
+        val onAccent = palette.onAccent
         val five = prayers.filter { it.isPrayer }
         for (i in prayerCells.indices) {
             val pr = five.getOrNull(i)
@@ -524,12 +611,16 @@ private class EventsFactory(private val context: Context, private val style: Wid
 
     private var rows: List<Row> = emptyList()
     private var use24h = false
+    private var tone = Tone.AUTO
+    private var palette = Palette(context, Tone.AUTO)
 
     override fun onCreate() {}
 
     override fun onDataSetChanged() {
         val p = Payload.load(HomeWidgetPlugin.getData(context))
         use24h = p?.use24h ?: false
+        tone = p?.tone ?: Tone.AUTO
+        palette = Palette(context, tone)
         val days = if (p?.calendarAllowed == true) p.upcoming(System.currentTimeMillis()) else emptyList()
         rows = days.flatMap { (label, events) -> listOf<Row>(DayRow(label)) + events.map { EventRow(it) } }
     }
@@ -540,21 +631,18 @@ private class EventsFactory(private val context: Context, private val style: Wid
 
     override fun getViewAt(position: Int): RemoteViews {
         return when (val row = rows.getOrNull(position)) {
-            is DayRow -> RemoteViews(context.packageName, R.layout.widget_day_header).apply {
+            is DayRow -> RemoteViews(context.packageName, DAY_HEADER.of(tone)).apply {
                 setTextViewText(R.id.day_label, row.label)
-                setTextColor(
-                    R.id.day_label,
-                    context.getColor(if (row.label == "Today") R.color.widget_accent_text else R.color.widget_fg),
-                )
+                setTextColor(R.id.day_label, if (row.label == "Today") palette.accentText else palette.fg)
                 setOnClickFillInIntent(R.id.day_row, Intent())
             }
             is EventRow -> eventView(row.event)
-            null -> RemoteViews(context.packageName, style.rowLayout)
+            null -> RemoteViews(context.packageName, rowLayout())
         }
     }
 
     private fun eventView(e: Event): RemoteViews {
-        val views = RemoteViews(context.packageName, style.rowLayout)
+        val views = RemoteViews(context.packageName, rowLayout())
         val now = System.currentTimeMillis()
         val live = !e.allDay && e.start <= now
         views.setInt(R.id.event_dot, "setColorFilter", e.color)
@@ -565,7 +653,7 @@ private class EventsFactory(private val context: Context, private val style: Wid
             else -> "${formatTime(e.start, use24h)} – ${formatTime(e.end, use24h)}"
         }
         views.setTextViewText(R.id.event_time, time)
-        views.setTextColor(R.id.event_time, context.getColor(if (live) R.color.widget_accent_text else R.color.widget_muted))
+        views.setTextColor(R.id.event_time, if (live) palette.accentText else palette.muted)
         views.setTextViewText(R.id.event_title, e.title)
         views.setOnClickFillInIntent(R.id.event_row, Intent())
         return views
@@ -573,7 +661,10 @@ private class EventsFactory(private val context: Context, private val style: Wid
 
     override fun getLoadingView(): RemoteViews? = null
 
-    override fun getViewTypeCount(): Int = 2
+    private fun rowLayout(): Int = (style.rowLayout ?: EVENT_ROWS).of(tone)
+
+    // A day heading and an event row, in each of the three tones.
+    override fun getViewTypeCount(): Int = 6
 
     override fun getItemId(position: Int): Long = position.toLong()
 

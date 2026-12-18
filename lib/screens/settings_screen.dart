@@ -291,7 +291,7 @@ class SettingsScreen extends StatelessWidget {
               ListTile(
                 leading: const Icon(Icons.widgets_outlined),
                 title: const Text('Widget designs'),
-                subtitle: const Text('Six designs to choose from'),
+                subtitle: const Text('Eight designs to choose from'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(builder: (_) => const WidgetGalleryScreen()),
