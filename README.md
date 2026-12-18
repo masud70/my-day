@@ -59,9 +59,14 @@ My Day has **Other permissions › Home screen shortcuts**; the app checks for
 this and opens that page. The widgets use the app's fonts (`res/font`); MIUI
 draws widgets in the phone's system font instead.
 
-Classic's background is slightly see-through and, on Android 12 and later,
-takes its colour from the wallpaper (Material You), light or dark with the
-system (`res/color-v31`, `res/color-night-v31`).
+How see-through the widgets are is a setting (Settings › Widget designs ›
+Background opacity, 90% to start). Each layout draws its background as an
+`ImageView` under the content (`widget_bg`), and the renderer sets its alpha.
+On Android 12 and later Classic takes its colour from the wallpaper (Material
+You), light or dark with the system (`res/color-v31`, `res/color-night-v31`).
+
+Times always read "AM"/"PM", whatever the phone's language: some English
+locales write "a.m.", so the widgets set the AM/PM text themselves.
 
 Taps open the app with a `myday://<tab>` link. The next prayer shows as
 "Fajr at 5:49 AM", and as a countdown in its last 30 minutes.
@@ -96,8 +101,10 @@ out the current prayer from the saved times:
 
 - **Android:** `TextClock` keeps the time and date live, and a `Chronometer`
   runs the prayer countdown. The app schedules a widget redraw at every prayer
-  time, 30 minutes before each, at event starts and ends, and at midnight
-  (`HomeWidget.scheduleWidgetUpdates`), so the widget changes on time.
+  time, 30 minutes before each, at event starts and ends, at noon (for
+  AM/PM) and at midnight (`HomeWidget.scheduleWidgetUpdates`), so the widget
+  changes on time. The countdown always ticks with seconds; "Show seconds"
+  is for the clock only.
 - **iPhone:** the widget's timeline has one entry per minute for 90 minutes,
   then WidgetKit asks for a new timeline. The countdown to the next prayer
   ticks on its own.

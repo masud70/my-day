@@ -84,8 +84,8 @@ class WidgetSync {
   /// list and the date move on without the app running.
   ///
   /// The next prayer counts down in its last 30 minutes, so there is also a
-  /// redraw 30 minutes before each prayer; without seconds (no live timer)
-  /// the countdown is redrawn every minute of those 30.
+  /// redraw 30 minutes before each prayer (the countdown then ticks on its
+  /// own). AM/PM is plain text on the widget, so it is redrawn at noon too.
   static List<DateTime> _updateTimes(DayData d, AppSettings s) {
     final now = DateTime.now();
     final midnight = DateTime(now.year, now.month, now.day).add(const Duration(days: 1));
@@ -94,14 +94,13 @@ class WidgetSync {
     return {
       ...?d.today?.times.map((t) => t.at),
       ...?d.tomorrow?.times.map((t) => t.at),
-      for (final p in prayers)
-        if (s.showSeconds)
-          p.at.subtract(const Duration(minutes: 30))
-        else
-          for (var m = 30; m >= 1; m--) p.at.subtract(Duration(minutes: m)),
+      // The countdown ticks on its own, so one redraw when it starts.
+      for (final p in prayers) p.at.subtract(const Duration(minutes: 30)),
       for (final e in timed) ...[e.start, e.end],
       midnight,
       midnight.add(const Duration(days: 1)),
+      midnight.subtract(const Duration(hours: 12)), // noon today
+      midnight.add(const Duration(hours: 12)), // noon tomorrow
     }.where((t) => t.isAfter(now)).toList()
       ..sort();
   }
@@ -143,6 +142,7 @@ class WidgetSync {
       'place': d.place?.name ?? 'Set location',
       'use24h': s.use24h,
       'showSeconds': s.showSeconds,
+      'opacity': s.widgetOpacity,
       'showHijri': s.showHijri,
       'unit': (w?.fahrenheit ?? s.fahrenheit) ? 'F' : 'C',
       'calendarAllowed': d.calendarAllowed,

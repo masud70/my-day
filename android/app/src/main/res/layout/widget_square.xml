@@ -1,17 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Square: a 2x2 poster. -->
-<LinearLayout
+<FrameLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/widget_bg_sunrise"
-    android:gravity="top"
-    android:orientation="vertical"
-    android:paddingStart="14dp"
-    android:paddingEnd="14dp"
-    android:paddingTop="14dp"
-    android:paddingBottom="12dp">
+    android:layout_height="match_parent">
+    <ImageView
+        android:id="@+id/widget_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:src="@drawable/widget_bg_sunrise"
+        android:scaleType="fitXY"
+        android:importantForAccessibility="no" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="top"
+        android:orientation="vertical"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:paddingTop="14dp"
+        android:paddingBottom="12dp">
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -46,12 +55,10 @@
                 android:textSize="13sp"
                 android:maxLines="1"
                 android:textStyle="bold" />
-            <TextClock
+            <TextView
                 android:id="@+id/ampm"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:format12Hour="a"
-                android:format24Hour="a"
                 android:layout_marginStart="4dp"
                 android:fontFamily="@font/inter"
                 android:includeFontPadding="false"
@@ -148,4 +155,5 @@
             android:textStyle="bold"
             android:visibility="gone" />
     </LinearLayout>
-</LinearLayout>
+    </LinearLayout>
+</FrameLayout>

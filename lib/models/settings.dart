@@ -19,6 +19,9 @@ class AppSettings {
   /// Calendar ids to show. Empty means every calendar on the device.
   final Set<String> calendarIds;
 
+  /// How solid the Android widgets' background is, in percent (0-100).
+  final int widgetOpacity;
+
   const AppSettings({
     this.method = CalculationMethod.north_america,
     this.madhab = Madhab.shafi,
@@ -29,6 +32,7 @@ class AppSettings {
     this.showHijri = false,
     this.forecastDays = 7,
     this.calendarIds = const {},
+    this.widgetOpacity = 90,
   });
 
   AppSettings copyWith({
@@ -41,6 +45,7 @@ class AppSettings {
     bool? showHijri,
     int? forecastDays,
     Set<String>? calendarIds,
+    int? widgetOpacity,
   }) =>
       AppSettings(
         method: method ?? this.method,
@@ -52,6 +57,7 @@ class AppSettings {
         showHijri: showHijri ?? this.showHijri,
         forecastDays: forecastDays ?? this.forecastDays,
         calendarIds: calendarIds ?? this.calendarIds,
+        widgetOpacity: widgetOpacity ?? this.widgetOpacity,
       );
 
   Map<String, dynamic> toJson() => {
@@ -64,6 +70,7 @@ class AppSettings {
         'showHijri': showHijri,
         'forecastDays': forecastDays,
         'calendarIds': calendarIds.toList(),
+        'widgetOpacity': widgetOpacity,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> j) => AppSettings(
@@ -79,6 +86,7 @@ class AppSettings {
         showHijri: j['showHijri'] as bool? ?? false,
         forecastDays: j['forecastDays'] as int? ?? 7,
         calendarIds: {...(j['calendarIds'] as List? ?? const []).cast<String>()},
+        widgetOpacity: ((j['widgetOpacity'] as int?) ?? 90).clamp(0, 100),
       );
 }
 

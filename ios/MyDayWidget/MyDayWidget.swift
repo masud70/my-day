@@ -149,6 +149,9 @@ struct DayState {
     func format(_ d: Date, _ pattern: String) -> String {
         let f = DateFormatter()
         f.dateFormat = pattern
+        // Always "AM"/"PM", never "a.m." as some locales write it.
+        f.amSymbol = "AM"
+        f.pmSymbol = "PM"
         return f.string(from: d)
     }
 }
@@ -302,7 +305,7 @@ private struct NextPrayerLine: View {
             HStack(spacing: 3) {
                 if next.date.timeIntervalSince(s.now) <= 30 * 60 {
                     Text("\(next.name) in").foregroundStyle(t.muted)
-                    Text(next.date, style: s.showSeconds ? .timer : .relative)
+                    Text(next.date, style: .timer)
                         .bold()
                         .monospacedDigit()
                         .foregroundStyle(Palette.sunrise)

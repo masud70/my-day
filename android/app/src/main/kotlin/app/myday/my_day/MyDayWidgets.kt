@@ -23,6 +23,7 @@ import es.antonborri.home_widget.HomeWidgetProvider
 import org.json.JSONArray
 import org.json.JSONObject
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import kotlin.math.ceil
@@ -116,6 +117,8 @@ internal data class Hour(val at: Long, val temp: Int, val icon: String)
 internal class Payload(val json: JSONObject) {
     val use24h = json.optBoolean("use24h", false)
     val showSeconds = json.optBoolean("showSeconds", true)
+    /** Background opacity, 0-100. */
+    val opacity = json.optInt("opacity", DEFAULT_OPACITY).coerceIn(0, 100)
     val showHijri = json.optBoolean("showHijri", false)
     val unit = "°" + json.optString("unit", "C")
     val calendarAllowed = json.optBoolean("calendarAllowed", false)
@@ -219,19 +222,23 @@ internal class Payload(val json: JSONObject) {
 internal fun prayerCellTime(ms: Long, use24h: Boolean): CharSequence {
     if (use24h) return formatTime(ms, true)
     val time = formatTime(ms, false, withAmPm = false)
-    val text = SpannableString("$time ${SimpleDateFormat("a", Locale.getDefault()).format(Date(ms))}")
+    val text = SpannableString("$time ${amPm(ms)}")
     text.setSpan(RelativeSizeSpan(0.6f), time.length, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     return text
 }
 
 internal fun formatTime(ms: Long, use24h: Boolean, withAmPm: Boolean = true): String {
-    val pattern = when {
-        use24h -> "HH:mm"
-        withAmPm -> "h:mm a"
-        else -> "h:mm"
-    }
-    return SimpleDateFormat(pattern, Locale.getDefault()).format(Date(ms))
+    if (use24h) return SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(ms))
+    val time = SimpleDateFormat("h:mm", Locale.getDefault()).format(Date(ms))
+    return if (withAmPm) "$time ${amPm(ms)}" else time
 }
+
+/** "AM" or "PM", always written that way (some locales write "a.m."). */
+internal fun amPm(ms: Long): String =
+    if (Calendar.getInstance().apply { timeInMillis = ms }.get(Calendar.HOUR_OF_DAY) < 12) "AM" else "PM"
+
+/** Background opacity when the app hasn't saved one yet, in percent. */
+internal const val DEFAULT_OPACITY = 90
 
 /** Opens the app on one tab: myday://home, weather, prayer or calendar. */
 internal fun openTab(context: Context, tab: String, mutable: Boolean = false): PendingIntent {
@@ -293,6 +300,9 @@ private object WidgetRenderer {
         views.setCharSequence(R.id.time, "setFormat12Hour", clock)
         views.setCharSequence(R.id.time, "setFormat24Hour", clock)
         views.setViewVisibility(R.id.ampm, if (use24h) View.GONE else View.VISIBLE)
+        views.setTextViewText(R.id.ampm, amPm(System.currentTimeMillis()))
+        // The background is an ImageView under the content, so its alpha can change.
+        views.setInt(R.id.widget_bg, "setImageAlpha", Math.round((p?.opacity ?: DEFAULT_OPACITY) * 2.55f))
         views.setViewVisibility(R.id.seconds, if (p?.showSeconds != false) View.VISIBLE else View.GONE)
 
         if (style == WidgetStyle.CLASSIC) {
@@ -373,7 +383,7 @@ private object WidgetRenderer {
             views.setViewVisibility(hourCells[i], View.VISIBLE)
             views.setTextViewText(
                 hourTimes[i],
-                if (i == 0) "Now" else SimpleDateFormat(if (p.use24h) "HH:mm" else "h a", Locale.getDefault()).format(Date(h.at)),
+                if (i == 0) "Now" else if (p.use24h) formatTime(h.at, true) else "${SimpleDateFormat("h", Locale.getDefault()).format(Date(h.at))} ${amPm(h.at)}",
             )
             views.setImageViewResource(hourIcons[i], iconFor(h.icon))
             views.setTextViewText(hourTemps[i], "${h.temp}°")
@@ -432,7 +442,8 @@ private object WidgetRenderer {
         val prefix = if (style.nextNameApart) "" else "${next.name} "
         val left = next.at - now
         val counting = left <= COUNTDOWN_MS
-        val live = counting && p.showSeconds && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N
+        // The countdown always ticks with seconds; "Show seconds" is for the clock only.
+        val live = counting && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N
         when {
             live -> {
                 views.setTextViewText(R.id.next_label, "${prefix}in")
@@ -440,7 +451,7 @@ private object WidgetRenderer {
                 views.setChronometerCountDown(R.id.next_timer, true)
             }
             counting -> {
-                // Without seconds the app redraws the widget every minute here.
+                // Android 6 and older: no countdown Chronometer, so whole minutes.
                 val minutes = ceil(left / 60_000.0).toInt().coerceAtLeast(1)
                 views.setTextViewText(R.id.next_label, "${prefix}in $minutes min")
             }

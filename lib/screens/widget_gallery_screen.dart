@@ -64,11 +64,43 @@ class WidgetGalleryScreen extends StatelessWidget {
           Card(
             child: SwitchListTile(
               title: const Text('Show seconds'),
-              subtitle: const Text('On the clock, and on the countdown in the last 30 minutes before a prayer'),
+              subtitle: const Text('On the clock'),
               value: s.showSeconds,
               onChanged: (v) => store.updateSettings(s.copyWith(showSeconds: v)),
             ),
           ),
+          if (Platform.isAndroid) ...[
+            const SizedBox(height: 8),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(child: Text('Background opacity', style: theme.textTheme.titleMedium)),
+                        Text('${s.widgetOpacity}%', style: theme.textTheme.titleMedium),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Lower it to let your wallpaper show through the widgets.',
+                      style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+                    ),
+                    Slider(
+                      value: s.widgetOpacity.toDouble(),
+                      min: 0,
+                      max: 100,
+                      divisions: 20,
+                      label: '${s.widgetOpacity}%',
+                      onChanged: (v) => store.updateSettings(s.copyWith(widgetOpacity: v.round())),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
           for (final d in widgetDesigns) ...[
             _DesignCard(design: d),

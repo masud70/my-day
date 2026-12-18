@@ -97,7 +97,7 @@ class HomeScreen extends StatelessWidget {
                                 ),
                               if (!use24h) ...[
                                 const SizedBox(width: 6),
-                                Text(DateFormat('a').format(t),
+                                Text(amPm(t),
                                     style: const TextStyle(color: Brand.nightMuted, fontWeight: FontWeight.w600)),
                               ],
                             ],
@@ -165,12 +165,12 @@ class HomeScreen extends StatelessWidget {
               title: 'Prayer times',
               onTap: () => onOpen(AppTab.prayer),
               trailing: Tick(
-                seconds: s.showSeconds,
+                seconds: true, // the countdown always shows seconds
                 builder: (context, t) {
                   final next = today.nextAt(t) ?? d?.tomorrow?.prayers.first;
                   if (next == null) return const SizedBox.shrink();
                   return Text(
-                    nextPrayerLabel(next, t, use24h: use24h, seconds: s.showSeconds),
+                    nextPrayerLabel(next, t, use24h: use24h),
                     style: theme.textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w600, fontFeatures: _tabular),
                   );
                 },
@@ -221,8 +221,10 @@ class _EventsCard extends StatelessWidget {
     final store = context.read<DayStore>();
     final theme = Theme.of(context);
     final d = data;
+    // Only the first day, from today, that still has events (up to 7 days ahead).
     final days = d?.upcoming(now) ?? const [];
-    final count = days.fold<int>(0, (n, g) => n + g.events.length);
+    final first = days.isEmpty ? null : days.first;
+    final count = first?.events.length ?? 0;
 
     final Widget child;
     if (d != null && !d.calendarAllowed) {
@@ -232,36 +234,23 @@ class _EventsCard extends StatelessWidget {
         subtitle: 'Allow calendar access to show Google and other calendars on this phone.',
         action: FilledButton.tonal(onPressed: store.connectCalendar, child: const Text('Allow calendar access')),
       );
-    } else if (days.isEmpty) {
+    } else if (first == null) {
       child = const _EmptyEvents(
         icon: Icons.event_available_outlined,
-        title: 'No events this week',
+        title: 'No events in 7 days',
         subtitle: 'Nothing on your calendars for the next 7 days.',
       );
     } else {
-      // One section per day, under its date.
       child = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (i, g) in days.indexed) ...[
-            Padding(
-              padding: EdgeInsets.only(top: i == 0 ? 2 : 14, bottom: 2),
-              child: Text(
-                dayLabel(g.day, now),
-                style: theme.textTheme.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  color: dayLabel(g.day, now) == 'Today' ? Brand.sunrise : theme.colorScheme.onSurface,
-                ),
-              ),
-            ),
-            for (final e in g.events) EventRow(event: e, use24h: use24h, now: now),
-          ],
-        ],
+        children: [for (final e in first.events) EventRow(event: e, use24h: use24h, now: now)],
       );
     }
 
     return SectionCard(
-      title: count == 0 ? 'Upcoming' : 'Upcoming · $count ${count == 1 ? 'event' : 'events'}',
+      title: first == null
+          ? 'Events'
+          : '${dayLabel(first.day, now)} · $count ${count == 1 ? 'event' : 'events'}',
       trailing: Icon(Icons.chevron_right, color: theme.colorScheme.onSurfaceVariant),
       onTap: onOpen,
       child: child,

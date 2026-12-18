@@ -213,7 +213,7 @@ class SettingsScreen extends StatelessWidget {
               SwitchListTile(
                 title: const Text('Show seconds'),
                 subtitle: const Text(
-                  'On clocks and countdowns, here and in the widget',
+                  'On the clock, here and in the widgets',
                 ),
                 value: s.showSeconds,
                 onChanged: (v) =>

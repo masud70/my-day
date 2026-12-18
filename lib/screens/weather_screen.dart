@@ -255,7 +255,7 @@ class _HourlyStrip extends StatelessWidget {
                       child: Column(
                         children: [
                           Text(
-                            i == 0 ? 'Now' : DateFormat(use24h ? 'HH:mm' : 'ha').format(h.time).toLowerCase(),
+                            i == 0 ? 'Now' : use24h ? DateFormat('HH:mm').format(h.time) : '${DateFormat('h').format(h.time)} ${amPm(h.time)}',
                             style: theme.textTheme.labelMedium?.copyWith(
                               fontWeight: i == 0 ? FontWeight.w700 : FontWeight.w500,
                               color: i == 0 ? theme.colorScheme.onSurface : muted,

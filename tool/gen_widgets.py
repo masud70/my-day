@@ -98,7 +98,7 @@ def time_block(ind, size, sec_size, fg='widget_fg', muted='widget_muted', top=No
     return row(ind, [
         clock(ind + 4, 'time', 'h:mm', size, fg, font=GROTESK),
         clock(ind + 4, 'seconds', ':ss', sec_size, muted, font=GROTESK),
-        clock(ind + 4, 'ampm', 'a', 12, muted, layout_marginStart='4dp'),
+        text(ind + 4, 'ampm', 12, muted, bold=True, layout_marginStart='4dp'),  # set by the renderer: always AM/PM
     ], w='wrap_content', baselineAligned='true', layout_marginTop=top)
 
 
@@ -170,10 +170,15 @@ def events_list(ind, header=True, chevron=False, top='6dp'):
 
 
 def root(children, bg='widget_bg', pad_h=16, pad_t=12, pad_b=10, gravity='center_vertical', comment=''):
-    a = A(id='@+id/widget_root', layout_width='match_parent', layout_height='match_parent',
-          background=f'@drawable/{bg}', gravity=gravity, orientation='vertical',
+    # The background is an ImageView under the content, so the renderer can
+    # set its opacity (setImageAlpha) from the app's setting.
+    bg_image = view('ImageView', 4, A(id='@+id/widget_bg', layout_width='match_parent', layout_height='match_parent',
+                                      src=f'@drawable/{bg}', scaleType='fitXY', importantForAccessibility='no'))
+    a = A(layout_width='match_parent', layout_height='match_parent', gravity=gravity, orientation='vertical',
           paddingStart=f'{pad_h}dp', paddingEnd=f'{pad_h}dp', paddingTop=f'{pad_t}dp', paddingBottom=f'{pad_b}dp')
-    body = view('LinearLayout', 0, [NS] + a, children)
+    content = view('LinearLayout', 4, a, children)
+    outer = A(id='@+id/widget_root', layout_width='match_parent', layout_height='match_parent')
+    body = view('FrameLayout', 0, [NS] + outer, [bg_image, content])
     return f'<?xml version="1.0" encoding="utf-8"?>\n<!-- {comment} -->\n' + body
 
 
@@ -304,7 +309,7 @@ forecast = root([
         col(8, [
             row(12, [
                 clock(16, 'time', 'h:mm', 15, 'widget_fg', font=GROTESK),
-                clock(16, 'ampm', 'a', 11, 'widget_muted', layout_marginStart='3dp'),
+                text(16, 'ampm', 11, 'widget_muted', bold=True, layout_marginStart='3dp'),
             ], w='wrap_content', baselineAligned='true'),
             clock(12, 'date', 'EEE, d MMM', 12, 'widget_muted', bold=False, layout_marginTop='3dp'),
             text(12, 'hilo', 12, 'widget_fg', bold=True, layout_marginTop='3dp'),
@@ -488,7 +493,7 @@ write('font/space_grotesk.xml', '''
 ''')
 # Classic's background follows the phone: on Android 12+ it takes the
 # wallpaper's colours (Material You), light or dark with the system; older
-# versions use My Day's navy or white. Slightly see-through either way.
+# versions use My Day's navy or white. The opacity is a setting in the app.
 write('drawable/widget_bg_classic.xml', '''
 <?xml version="1.0" encoding="utf-8"?>
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
@@ -497,10 +502,10 @@ write('drawable/widget_bg_classic.xml', '''
 </shape>
 ''')
 for folder, bg, bg_alpha, line in [
-    ('color', '@color/widget_bg', '0.88', '@color/widget_line'),
-    ('color-night', '@color/widget_bg', '0.85', '@color/widget_line'),
-    ('color-v31', '@android:color/system_neutral2_10', '0.88', '@android:color/system_neutral2_100'),
-    ('color-night-v31', '@android:color/system_neutral2_900', '0.85', '@android:color/system_neutral2_700'),
+    ('color', '@color/widget_bg', '1', '@color/widget_line'),
+    ('color-night', '@color/widget_bg', '1', '@color/widget_line'),
+    ('color-v31', '@android:color/system_neutral2_10', '1', '@android:color/system_neutral2_100'),
+    ('color-night-v31', '@android:color/system_neutral2_900', '1', '@android:color/system_neutral2_700'),
 ]:
     write(f'{folder}/widget_classic_bg.xml', f'''
 <?xml version="1.0" encoding="utf-8"?>

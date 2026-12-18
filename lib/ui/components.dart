@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,30 +18,24 @@ String dayLabel(DateTime day, DateTime now) {
   return DateFormat('EEE d MMM').format(d);
 }
 
-String fmtTime(DateTime t, bool use24h) => DateFormat(use24h ? 'HH:mm' : 'h:mm a').format(t);
+/// "AM" or "PM", always written that way (some locales write "a.m.").
+String amPm(DateTime t) => t.hour < 12 ? 'AM' : 'PM';
+
+String fmtTime(DateTime t, bool use24h) =>
+    use24h ? DateFormat('HH:mm').format(t) : '${DateFormat('h:mm').format(t)} ${amPm(t)}';
 
 /// Clock time without the AM/PM part, for large displays.
 String fmtClock(DateTime t, bool use24h, {bool seconds = false}) =>
     DateFormat('${use24h ? 'HH:mm' : 'h:mm'}${seconds ? ':ss' : ''}').format(t);
 
-/// Time left, e.g. "11h 31m" or, with seconds, "11h 31m 05s".
-String fmtCountdown(Duration d, {bool seconds = false}) {
+/// Time left, always with seconds: "05m 09s", or "1h 05m 09s" past an hour.
+String fmtCountdown(Duration d) {
   if (d.isNegative) d = Duration.zero;
   final h = d.inHours;
   final m = d.inMinutes.remainder(60);
   final s = d.inSeconds.remainder(60);
   String two(int n) => n.toString().padLeft(2, '0');
-  if (seconds) {
-    if (h > 0) return '${h}h ${two(m)}m ${two(s)}s';
-    if (m > 0) return '${m}m ${two(s)}s';
-    return '${s}s';
-  }
-  // Without seconds, round up so "0m" never shows before the time.
-  final up = Duration(minutes: (d.inSeconds / 60).ceil());
-  final uh = up.inHours;
-  final um = up.inMinutes.remainder(60);
-  if (uh == 0) return '${math.max(um, 1)}m';
-  return '${uh}h ${um}m';
+  return h > 0 ? '${h}h ${two(m)}m ${two(s)}s' : '${two(m)}m ${two(s)}s';
 }
 
 /// The next prayer counts down only in its last 30 minutes.
@@ -51,9 +44,9 @@ const countdownWindow = Duration(minutes: 30);
 bool inCountdown(PrayerTime next, DateTime now) => next.at.difference(now) <= countdownWindow;
 
 /// "Fajr in 12m 05s" in the last 30 minutes, otherwise "Fajr at 7:42 AM".
-String nextPrayerLabel(PrayerTime next, DateTime now, {required bool use24h, required bool seconds}) =>
+String nextPrayerLabel(PrayerTime next, DateTime now, {required bool use24h}) =>
     inCountdown(next, now)
-        ? '${next.name} in ${fmtCountdown(next.at.difference(now), seconds: seconds)}'
+        ? '${next.name} in ${fmtCountdown(next.at.difference(now))}'
         : '${next.name} at ${fmtTime(next.at, use24h)}';
 
 /// A temperature, e.g. "-11°", or "-11°C" when [unit] is given.
@@ -247,7 +240,7 @@ class PrayerStrip extends StatelessWidget {
                         children: [
                           if (!use24h)
                             TextSpan(
-                              text: ' ${DateFormat('a').format(p.at)}',
+                              text: ' ${amPm(p.at)}',
                               style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600),
                             ),
                         ],

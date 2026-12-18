@@ -49,7 +49,7 @@ class PrayerScreen extends StatelessWidget {
         HeroPanel(
           padding: const EdgeInsets.all(24),
           child: Tick(
-            seconds: store.settings.showSeconds,
+            seconds: true, // the countdown always shows seconds
             builder: (context, t) {
               final next = today.nextAt(t) ?? d.tomorrow?.prayers.first;
               return Column(
@@ -72,7 +72,7 @@ class PrayerScreen extends StatelessWidget {
                       child: Text(
                         // A countdown in the last 30 minutes, otherwise the time.
                         inCountdown(next, t)
-                            ? fmtCountdown(next.at.difference(t), seconds: store.settings.showSeconds)
+                            ? fmtCountdown(next.at.difference(t))
                             : fmtTime(next.at, use24h),
                         style: theme.textTheme.displayMedium?.copyWith(
                           color: Brand.sunrise,
