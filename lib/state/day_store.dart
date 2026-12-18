@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/models.dart';
 import '../models/settings.dart';
+import '../services/alarm_sync.dart';
 import '../services/day_repository.dart';
 import '../services/widget_sync.dart';
 import 'job.dart';
@@ -184,6 +185,9 @@ class DayStore extends ChangeNotifier with WidgetsBindingObserver {
     if (d == null) return;
     try {
       await WidgetSync.push(d, settings, force: force);
+    } catch (_) {}
+    try {
+      await AlarmSync.sync(_place, settings, prayers: repo.prayers);
     } catch (_) {}
   }
 

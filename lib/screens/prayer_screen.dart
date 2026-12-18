@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../models/settings.dart';
+import '../services/alarm_sync.dart';
 import '../services/prayer_service.dart';
 import '../state/day_store.dart';
 import '../theme.dart';
@@ -105,7 +106,10 @@ class PrayerScreen extends StatelessWidget {
               for (final t in today.times)
                 Container(
                   margin: const EdgeInsets.symmetric(vertical: 2),
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                  // The alarm bell is 48 high, so the rows need less padding with it.
+                  padding: AlarmSync.supported
+                      ? const EdgeInsets.fromLTRB(14, 2, 2, 2)
+                      : const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                   decoration: BoxDecoration(
                     color: t.name == current?.name ? Brand.sunrise : Colors.transparent,
                     borderRadius: BorderRadius.circular(14),
@@ -147,6 +151,10 @@ class PrayerScreen extends StatelessWidget {
                           color: t.name == current?.name ? Brand.midnight : null,
                         ),
                       ),
+                      if (AlarmSync.supported)
+                        t.isPrayer
+                            ? _AlarmButton(prayer: t.name, onAccent: t.name == current?.name)
+                            : const SizedBox(width: 48, height: 48),
                     ],
                   ),
                 ),
@@ -165,6 +173,10 @@ class PrayerScreen extends StatelessWidget {
             ],
           ),
         ),
+        if (AlarmSync.supported) ...[
+          const SizedBox(height: 14),
+          const _AlarmSoundCard(),
+        ],
         const SizedBox(height: 14),
         SectionCard(
           title: 'Qibla',
@@ -211,6 +223,161 @@ class PrayerScreen extends StatelessWidget {
         'Maghrib' => Icons.nights_stay_outlined,
         _ => Icons.bedtime_outlined,
       };
+}
+
+IconData alarmIcon(AlarmMode m) => switch (m) {
+      AlarmMode.off => Icons.notifications_off_outlined,
+      AlarmMode.vibrate => Icons.vibration,
+      AlarmMode.sound => Icons.volume_up_outlined,
+      AlarmMode.both => Icons.notifications_active,
+    };
+
+/// A prayer's alarm: off, vibrate only, sound only, or sound and vibrate.
+class _AlarmButton extends StatelessWidget {
+  final String prayer;
+
+  /// On the highlighted (current prayer) row.
+  final bool onAccent;
+
+  const _AlarmButton({required this.prayer, required this.onAccent});
+
+  Future<void> _set(BuildContext context, AlarmMode mode) async {
+    final store = context.read<DayStore>();
+    final messenger = ScaffoldMessenger.of(context);
+    final s = store.settings;
+    await store.updateSettings(s.copyWith(alarms: {...s.alarms, prayer: mode}));
+    if (mode == AlarmMode.off) return;
+    // The notification carries the Stop button, so it needs permission.
+    if (!await AlarmSync.requestNotifications()) {
+      messenger.showSnackBar(const SnackBar(
+        content: Text('Allow notifications for My Day, so the alarm can show its Stop button.'),
+      ));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final mode = context.select<DayStore, AlarmMode>((s) => s.settings.alarmFor(prayer));
+    final on = mode != AlarmMode.off;
+    return PopupMenuButton<AlarmMode>(
+      tooltip: '$prayer alarm: ${mode.label}',
+      initialValue: mode,
+      onSelected: (m) => _set(context, m),
+      icon: Icon(
+        alarmIcon(mode),
+        size: 22,
+        color: onAccent
+            ? Brand.midnight
+            : on
+                ? Brand.sunrise
+                : theme.colorScheme.onSurfaceVariant,
+      ),
+      itemBuilder: (context) => [
+        PopupMenuItem(
+          enabled: false,
+          child: Text('$prayer alarm', style: theme.textTheme.labelLarge),
+        ),
+        for (final m in AlarmMode.values)
+          CheckedPopupMenuItem(
+            value: m,
+            checked: m == mode,
+            child: Row(
+              children: [
+                Icon(alarmIcon(m), size: 20),
+                const SizedBox(width: 12),
+                Text(m.label),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// The alarm sound: the phone's alarm sound or an adhan file, with a test.
+class _AlarmSoundCard extends StatelessWidget {
+  const _AlarmSoundCard();
+
+  Future<void> _chooseAdhan(BuildContext context) async {
+    final store = context.read<DayStore>();
+    final messenger = ScaffoldMessenger.of(context);
+    final name = await AlarmSync.pickAdhan();
+    if (name == null) return;
+    await store.updateSettings(store.settings.copyWith(adhanSound: true, adhanName: () => name));
+    messenger.showSnackBar(SnackBar(content: Text('Alarms will play $name')));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final store = context.watch<DayStore>();
+    final s = store.settings;
+    final theme = Theme.of(context);
+    final count = alarmPrayers.where((p) => s.alarmFor(p) != AlarmMode.off).length;
+
+    Widget option({required bool selected, required String title, required String subtitle,
+        required VoidCallback onTap, Widget? trailing}) =>
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: Icon(selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+              color: selected ? Brand.sunrise : theme.colorScheme.onSurfaceVariant),
+          title: Text(title),
+          subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
+          trailing: trailing,
+          onTap: onTap,
+        );
+
+    return SectionCard(
+      title: 'Alarm sound',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            count == 0
+                ? 'Tap the bell next to a prayer time to set an alarm for it.'
+                : '$count ${count == 1 ? 'prayer has' : 'prayers have'} an alarm. '
+                    'Tap a bell to change it.',
+            style: TextStyle(color: theme.colorScheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 4),
+          option(
+            selected: !s.adhanSound,
+            title: "Phone's alarm sound",
+            subtitle: 'Rings for a minute',
+            onTap: () => store.updateSettings(s.copyWith(adhanSound: false)),
+          ),
+          option(
+            selected: s.adhanSound,
+            title: 'Adhan',
+            subtitle: s.adhanName ?? 'Choose an audio file on this phone',
+            onTap: () => s.adhanName == null
+                ? _chooseAdhan(context)
+                : store.updateSettings(s.copyWith(adhanSound: true)),
+            trailing: TextButton(
+              onPressed: () => _chooseAdhan(context),
+              child: Text(s.adhanName == null ? 'Choose' : 'Change'),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Row(
+            children: [
+              FilledButton.tonalIcon(
+                onPressed: () => AlarmSync.preview(adhan: s.adhanSound),
+                icon: const Icon(Icons.play_arrow),
+                label: const Text('Play'),
+              ),
+              const SizedBox(width: 8),
+              TextButton.icon(
+                onPressed: AlarmSync.stop,
+                icon: const Icon(Icons.stop),
+                label: const Text('Stop'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _QiblaDial extends StatelessWidget {

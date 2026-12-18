@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:workmanager/workmanager.dart';
 
+import 'alarm_sync.dart';
 import 'day_repository.dart';
 import 'storage.dart';
 import 'widget_sync.dart';
@@ -18,8 +19,11 @@ void callbackDispatcher() {
     try {
       DartPluginRegistrant.ensureInitialized();
       final settings = await Storage().loadSettings();
-      final data = await DayRepository().load(settings: settings);
+      final repo = DayRepository();
+      final data = await repo.load(settings: settings);
       await WidgetSync.push(data, settings);
+      // Keeps the week of prayer alarms topped up while the app is closed.
+      await AlarmSync.sync(data.place, settings, prayers: repo.prayers);
     } catch (_) {
       // Try again at the next run.
     }

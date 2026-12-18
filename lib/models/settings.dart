@@ -1,5 +1,22 @@
 import 'package:adhan/adhan.dart';
 
+/// What happens at a prayer time.
+enum AlarmMode {
+  off('Off'),
+  vibrate('Vibrate only'),
+  sound('Sound only'),
+  both('Sound and vibrate');
+
+  final String label;
+  const AlarmMode(this.label);
+
+  bool get plays => this == AlarmMode.sound || this == AlarmMode.both;
+  bool get vibrates => this == AlarmMode.vibrate || this == AlarmMode.both;
+}
+
+/// The five prayers that can have an alarm.
+const alarmPrayers = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+
 class AppSettings {
   final CalculationMethod method;
   final Madhab madhab;
@@ -25,6 +42,17 @@ class AppSettings {
   /// The widgets' background colour (0xAARRGGBB), or null for each design's own.
   final int? widgetColor;
 
+  /// An alarm for each prayer, by name. Missing means off.
+  final Map<String, AlarmMode> alarms;
+
+  /// The alarm sound: the phone's alarm sound, or an adhan file the user chose.
+  final bool adhanSound;
+
+  /// The chosen adhan file's name, for display; null when none was chosen.
+  final String? adhanName;
+
+  AlarmMode alarmFor(String prayer) => alarms[prayer] ?? AlarmMode.off;
+
   const AppSettings({
     this.method = CalculationMethod.north_america,
     this.madhab = Madhab.shafi,
@@ -37,6 +65,9 @@ class AppSettings {
     this.calendarIds = const {},
     this.widgetOpacity = 90,
     this.widgetColor,
+    this.alarms = const {},
+    this.adhanSound = false,
+    this.adhanName,
   });
 
   AppSettings copyWith({
@@ -51,6 +82,9 @@ class AppSettings {
     Set<String>? calendarIds,
     int? widgetOpacity,
     int? Function()? widgetColor,
+    Map<String, AlarmMode>? alarms,
+    bool? adhanSound,
+    String? Function()? adhanName,
   }) =>
       AppSettings(
         method: method ?? this.method,
@@ -64,6 +98,9 @@ class AppSettings {
         calendarIds: calendarIds ?? this.calendarIds,
         widgetOpacity: widgetOpacity ?? this.widgetOpacity,
         widgetColor: widgetColor != null ? widgetColor() : this.widgetColor,
+        alarms: alarms ?? this.alarms,
+        adhanSound: adhanSound ?? this.adhanSound,
+        adhanName: adhanName != null ? adhanName() : this.adhanName,
       );
 
   Map<String, dynamic> toJson() => {
@@ -78,6 +115,9 @@ class AppSettings {
         'calendarIds': calendarIds.toList(),
         'widgetOpacity': widgetOpacity,
         'widgetColor': widgetColor,
+        'alarms': {for (final e in alarms.entries) e.key: e.value.name},
+        'adhanSound': adhanSound,
+        'adhanName': adhanName,
       };
 
   factory AppSettings.fromJson(Map<String, dynamic> j) => AppSettings(
@@ -95,6 +135,12 @@ class AppSettings {
         calendarIds: {...(j['calendarIds'] as List? ?? const []).cast<String>()},
         widgetOpacity: ((j['widgetOpacity'] as int?) ?? 90).clamp(0, 100),
         widgetColor: j['widgetColor'] as int?,
+        alarms: {
+          for (final e in ((j['alarms'] as Map?) ?? const {}).entries)
+            e.key as String: AlarmMode.values.firstWhere((m) => m.name == e.value, orElse: () => AlarmMode.off),
+        },
+        adhanSound: j['adhanSound'] as bool? ?? false,
+        adhanName: j['adhanName'] as String?,
       );
 }
 

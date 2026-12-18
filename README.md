@@ -18,6 +18,8 @@ up the day, and home-screen widgets in eight designs. The Hijri date is optional
 | `lib/screens/` | Home, Weather, Prayer, Calendar and Settings tabs |
 | `lib/services/day_repository.dart` | Gathers location, weather, prayer times and events into one `DayData` |
 | `lib/services/widget_sync.dart` | Saves the day as JSON for the widgets and asks them to redraw |
+| `lib/services/alarm_sync.dart` | Works out the coming week's prayer alarms and hands them to Android |
+| `android/.../PrayerAlarms.kt` | Prayer alarms: sets the next one, rings it (sound, vibration, Stop button) |
 | `lib/services/background.dart` | Background refresh every 15 minutes (workmanager) |
 | `lib/screens/widget_gallery_screen.dart` | Settings › Widget designs: a preview of each design with an Add button |
 | `android/app/src/main/kotlin/.../MyDayWidgets.kt` | All Android widgets: one provider class per design, one renderer for all of them; event lists scroll (rows come from `EventsWidgetService`) |
@@ -121,6 +123,25 @@ a task refreshes weather and events every 15 minutes, the shortest period
 Android allows; Open-Meteo's current conditions change every 15 minutes anyway.
 iOS decides when background tasks actually run, so opening the app always
 refreshes too.
+
+### Prayer alarms (Android)
+
+In the Prayer tab, the bell next to each prayer sets its alarm: off, vibrate
+only, sound only, or sound and vibrate. The sound is the phone's alarm sound
+(it rings for a minute) or an adhan file picked on the phone (copied into the
+app, played to its end). It plays on the alarm volume, so it rings in silent
+mode and Do Not Disturb, like any alarm clock. A notification shows the prayer
+with a Stop button; "Play" in the Alarm sound card tests the sound.
+
+The app works out the next 7 days of alarms (`AlarmSync.plan`) and saves them
+with home_widget. Android keeps one exact alarm clock set, for the next one
+(`AlarmManager.setAlarmClock`, so it rings on time in Doze and shows in the
+status bar). When it rings, `AlarmService` plays and vibrates as a foreground
+service, and the receiver sets the following alarm. The alarm is set again
+after a reboot, a time or time zone change, an app update, and whenever the
+app or the 15-minute background task saves new alarms, so the week stays
+topped up with the app closed. An alarm more than 10 minutes late (the phone
+was off) is skipped. The iPhone app has no alarms yet.
 
 ## Run it
 
