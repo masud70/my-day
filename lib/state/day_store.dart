@@ -6,6 +6,7 @@ import '../models/models.dart';
 import '../models/settings.dart';
 import '../services/day_repository.dart';
 import '../services/widget_sync.dart';
+import 'job.dart';
 
 /// App-wide state: settings, the day's data and a clock.
 ///
@@ -51,9 +52,10 @@ class DayStore extends ChangeNotifier with WidgetsBindingObserver {
   DateTime _locatedAt = DateTime(2000);
   DateTime _weatherAt = DateTime(2000);
   DateTime _eventsAt = DateTime(2000);
-  Future<void>? _locating;
-  Future<void>? _fetchingWeather;
-  Future<void>? _readingEvents;
+  // Screens show a spinner while these run, so tell them when they finish.
+  late final _locating = Job(onDone: notifyListeners);
+  late final _fetchingWeather = Job(onDone: notifyListeners);
+  final _readingEvents = Job();
 
   Future<void> init() async {
     WidgetsBinding.instance.addObserver(this);
@@ -80,11 +82,12 @@ class DayStore extends ChangeNotifier with WidgetsBindingObserver {
     if (t.difference(_eventsAt) >= eventsEvery) _updateEvents();
   }
 
-  Future<void> _updateLocation({bool ask = false, bool rename = false}) =>
-      _locating ??= () async {
+  Future<void> _updateLocation({bool ask = false, bool rename = false}) => _locating.run(() async {
         _locatedAt = DateTime.now();
+        final before = _place;
+        // The first time, screens wait on the location: show they are loading.
+        if (before == null) notifyListeners();
         try {
-          final before = _place;
           final p = await repo.locate(before, ask: ask || before == null, rename: rename);
           if (!identical(p, before)) {
             _place = p;
@@ -93,18 +96,15 @@ class DayStore extends ChangeNotifier with WidgetsBindingObserver {
             _weatherAt = DateTime(2000);
             await _updateWeather();
           }
-          _setError();
-        } catch (_) {
-        } finally {
-          _locating = null;
-        }
-      }();
+        } catch (_) {}
+        _setError();
+      });
 
-  /// True while the weather is being fetched.
-  bool get weatherBusy => _fetchingWeather != null;
+  /// True while the location is looked up and the weather fetched.
+  bool get locating => _locating.busy;
+  bool get weatherBusy => _fetchingWeather.busy;
 
-  Future<void> _updateWeather({bool force = false}) =>
-      _fetchingWeather ??= () async {
+  Future<void> _updateWeather({bool force = false}) => _fetchingWeather.run(() async {
         _weatherAt = DateTime.now();
         final place = _place;
         if (place == null) return;
@@ -117,15 +117,10 @@ class DayStore extends ChangeNotifier with WidgetsBindingObserver {
             _weather = w;
             _compose();
           }
-        } catch (_) {
-        } finally {
-          _fetchingWeather = null;
-          if (waiting) notifyListeners();
-        }
-      }();
+        } catch (_) {}
+      });
 
-  Future<void> _updateEvents() =>
-      _readingEvents ??= () async {
+  Future<void> _updateEvents() => _readingEvents.run(() async {
         _eventsAt = DateTime.now();
         try {
           final ev = await repo.events(settings);
@@ -135,11 +130,8 @@ class DayStore extends ChangeNotifier with WidgetsBindingObserver {
             eventsVersion++;
             _compose();
           }
-        } catch (_) {
-        } finally {
-          _readingEvents = null;
-        }
-      }();
+        } catch (_) {}
+      });
 
   Future<void> _loadCalendars() async {
     try {
@@ -293,3 +285,4 @@ class DayStore extends ChangeNotifier with WidgetsBindingObserver {
     super.dispose();
   }
 }
+

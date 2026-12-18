@@ -30,6 +30,12 @@ android {
         versionName = flutter.versionName
     }
 
+    // The app is in English only; leave out the other languages' strings
+    // that libraries bring along (a smaller resource table).
+    androidResources {
+        localeFilters += listOf("en")
+    }
+
     // Store the native libraries compressed: a much smaller APK file to
     // download and share, at the cost of unpacking them once on install.
     packaging {

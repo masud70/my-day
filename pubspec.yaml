@@ -85,8 +85,6 @@ flutter:
           weight: 700
     - family: SpaceGrotesk
       fonts:
-        - asset: assets/fonts/SpaceGrotesk-500.ttf
-          weight: 500
         - asset: assets/fonts/SpaceGrotesk-700.ttf
           weight: 700
 

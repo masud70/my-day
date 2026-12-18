@@ -22,7 +22,7 @@ class WeatherScreen extends StatelessWidget {
 
     if (w == null) {
       return _Empty(
-        loading: store.weatherBusy || store.refreshing,
+        loading: store.weatherBusy || store.locating || store.refreshing,
         message: store.data?.place == null
             ? 'Set your location in Settings to see the weather.'
             : 'No forecast yet. Pull down to refresh.',
