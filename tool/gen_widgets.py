@@ -341,6 +341,29 @@ square = root([
 write('layout/widget_square.xml', square)
 
 # ---------------------------------------------------------------- Rows
+write('layout/widget_day_header.xml', f'''
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A day's heading in the events list: Today, Tomorrow, Sat 19 Dec. -->
+<LinearLayout {NS}
+    android:id="@+id/day_row"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingTop="9dp"
+    android:paddingBottom="1dp">
+    <TextView
+        android:id="@+id/day_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:includeFontPadding="false"
+        android:fontFamily="@font/inter"
+        android:textColor="@color/widget_fg"
+        android:textSize="12sp"
+        android:textStyle="bold"
+        android:maxLines="1" />
+</LinearLayout>
+''')
+
 write('layout/widget_event_row.xml', f'''
 <?xml version="1.0" encoding="utf-8"?>
 <!-- One event in the Classic widget, as on the Home tab: a dot, the title and when. -->

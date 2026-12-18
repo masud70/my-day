@@ -13,7 +13,7 @@ class DayData {
   final PrayerDay? today;
   final PrayerDay? tomorrow;
 
-  /// Events from the start of today to the end of tomorrow.
+  /// Events from the start of today through the next [upcomingDays] days.
   final List<CalEvent> events;
   final bool calendarAllowed;
   final DateTime builtAt;
@@ -29,7 +29,32 @@ class DayData {
   });
 
   List<CalEvent> eventsOn(DateTime day) => events.where((e) => e.occursOn(day)).toList();
+
+  /// Events still to come, from now to the end of the [upcomingDays]th day
+  /// (today included), grouped by day. Each event is listed once: on the
+  /// day it starts, or today if it is already under way.
+  List<({DateTime day, List<CalEvent> events})> upcoming(DateTime now) {
+    final today = DateTime(now.year, now.month, now.day);
+    final end = DateTime(today.year, today.month, today.day + upcomingDays);
+    final byDay = <DateTime, List<CalEvent>>{};
+    for (final e in events) {
+      // All-day events end at midnight after their last day.
+      final over = e.allDay
+          ? (e.end.isAfter(e.start) ? !e.end.isAfter(today) : e.start.isBefore(today))
+          : !e.end.isAfter(now);
+      if (over) continue;
+      final starts = DateTime(e.start.year, e.start.month, e.start.day);
+      final day = starts.isBefore(today) ? today : starts;
+      if (!day.isBefore(end)) continue;
+      (byDay[day] ??= []).add(e);
+    }
+    final days = byDay.keys.toList()..sort();
+    return [for (final d in days) (day: d, events: byDay[d]!)];
+  }
 }
+
+/// How many days of events the app and widgets show, today included.
+const upcomingDays = 7;
 
 /// Gets each kind of data on its own schedule; the app keeps the last of
 /// each on the device so it can open instantly with what it knew.
@@ -97,14 +122,18 @@ class DayRepository {
     }
   }
 
-  /// Today's and tomorrow's events from the phone's calendars (saved too).
+  /// The coming week's events from the phone's calendars (saved too).
   Future<({bool allowed, List<CalEvent> events})> events(AppSettings s) async {
     final allowed = await calendar.hasPermission();
     var events = <CalEvent>[];
     if (allowed) {
       final now = DateTime.now();
       final today = DateTime(now.year, now.month, now.day);
-      events = await calendar.events(today, today.add(const Duration(days: 2)), only: s.calendarIds);
+      events = await calendar.events(
+        today,
+        DateTime(today.year, today.month, today.day + upcomingDays),
+        only: s.calendarIds,
+      );
     }
     await storage.saveEvents(allowed, events);
     return (allowed: allowed, events: events);

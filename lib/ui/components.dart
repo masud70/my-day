@@ -9,6 +9,16 @@ import '../models/models.dart';
 import '../state/day_store.dart';
 import '../theme.dart';
 
+/// "Today", "Tomorrow", or e.g. "Sat 19 Dec".
+String dayLabel(DateTime day, DateTime now) {
+  final today = DateTime(now.year, now.month, now.day);
+  final d = DateTime(day.year, day.month, day.day);
+  final diff = DateTime.utc(d.year, d.month, d.day).difference(DateTime.utc(today.year, today.month, today.day)).inDays;
+  if (diff == 0) return 'Today';
+  if (diff == 1) return 'Tomorrow';
+  return DateFormat('EEE d MMM').format(d);
+}
+
 String fmtTime(DateTime t, bool use24h) => DateFormat(use24h ? 'HH:mm' : 'h:mm a').format(t);
 
 /// Clock time without the AM/PM part, for large displays.

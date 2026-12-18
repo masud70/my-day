@@ -46,10 +46,10 @@ up the day, and home-screen widgets in six designs. The Hijri date is optional
 
 | Design | Size | Shows | Tap opens |
 |---|---|---|---|
-| Classic | 4×3 | One surface, three sections: time and date with the weather, prayer times, and today's events (scroll; hidden on very short widgets) | Each part opens its tab |
+| Classic | 4×3 | One surface, three sections: time and date with the weather, prayer times, and the next 7 days of events grouped by day (scroll; hidden on very short widgets) | Each part opens its tab |
 | Glance | 4×1 | Time, date, next prayer, temperature | Each part opens its tab |
 | Prayer | 4×2 | Next prayer large, progress through the current one, all five times | Prayer |
-| Agenda | 4×3 | Big date, weather, next prayer, today's events (scroll) | Calendar / Weather |
+| Agenda | 4×3 | Big date, weather, next prayer, the next 7 days of events grouped by day (scroll) | Calendar / Weather |
 | Forecast | 4×2 | Weather with the next six hours, time, next prayer | Weather |
 | Square | 2×2 | Time, date, temperature, next prayer | Home |
 
@@ -91,7 +91,7 @@ The refresh button (top right) and pull to refresh update everything at once.
 ### How the widget stays current
 
 The app writes one JSON payload with today's and tomorrow's prayer times,
-events, weather and labels. The widgets draw the clock themselves and work
+the next 7 days of events, weather and labels. The widgets draw the clock themselves and work
 out the current prayer from the saved times:
 
 - **Android:** `TextClock` keeps the time and date live, and a `Chronometer`

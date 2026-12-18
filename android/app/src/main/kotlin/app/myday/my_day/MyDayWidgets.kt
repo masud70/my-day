@@ -137,9 +137,28 @@ internal class Payload(val json: JSONObject) {
     fun eventsLeftToday(now: Long): List<Event> =
         today?.let { parseEvents(it) }?.filter { it.allDay || it.end > now } ?: emptyList()
 
-    fun eventsToday(): List<Event> = today?.let { parseEvents(it) } ?: emptyList()
-
-    fun eventsTomorrow(): List<Event> = tomorrow?.let { parseEvents(it) } ?: emptyList()
+    /**
+     * The coming week's events still to come, grouped under their day's
+     * label ("Today", "Tomorrow", "Sat 19 Dec"). Events from a day that has
+     * passed since the app last saved them, but are still under way, move
+     * under today.
+     */
+    fun upcoming(now: Long): List<Pair<String, List<Event>>> {
+        val arr = json.optJSONArray("upcoming")
+            ?: return eventsLeftToday(now).let { if (it.isEmpty()) emptyList() else listOf("Today" to it) }
+        val todayKey = dayKey(now)
+        val startOfToday = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(todayKey)!!.time
+        val groups = sortedMapOf<String, MutableList<Event>>()
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            val e = parseEvent(o)
+            val over = if (e.allDay) e.end > e.start && e.end <= startOfToday else e.end <= now
+            if (over) continue
+            val day = o.optString("day").let { if (it < todayKey) todayKey else it }
+            groups.getOrPut(day) { mutableListOf() }.add(e)
+        }
+        return groups.map { (day, events) -> dayLabel(day, todayKey) to events }
+    }
 
     /** The coming hours of the forecast, starting with the current one. */
     fun hoursFrom(now: Long): List<Hour> {
@@ -167,14 +186,30 @@ internal class Payload(val json: JSONObject) {
 
         fun parseEvents(day: JSONObject): List<Event> {
             val arr = day.optJSONArray("events") ?: return emptyList()
-            return (0 until arr.length()).map {
-                val e = arr.getJSONObject(it)
-                val color = try {
-                    Color.parseColor(e.optString("color", "#5B8DEF"))
-                } catch (ex: IllegalArgumentException) {
-                    Color.parseColor("#5B8DEF")
-                }
-                Event(e.optString("title"), e.optLong("start"), e.optLong("end"), e.optBoolean("allDay"), color)
+            return (0 until arr.length()).map { parseEvent(arr.getJSONObject(it)) }
+        }
+
+        fun parseEvent(e: JSONObject): Event {
+            val color = try {
+                Color.parseColor(e.optString("color", "#5B8DEF"))
+            } catch (ex: IllegalArgumentException) {
+                Color.parseColor("#5B8DEF")
+            }
+            return Event(e.optString("title"), e.optLong("start"), e.optLong("end"), e.optBoolean("allDay"), color)
+        }
+
+        fun dayKey(ms: Long): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(ms))
+
+        /** "Today", "Tomorrow", or e.g. "Sat 19 Dec" for a yyyy-MM-dd key. */
+        fun dayLabel(key: String, todayKey: String): String {
+            val f = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+            val day = f.parse(key) ?: return key
+            val today = f.parse(todayKey) ?: return key
+            val diff = Math.round((day.time - today.time) / 86_400_000.0)
+            return when (diff) {
+                0L -> "Today"
+                1L -> "Tomorrow"
+                else -> SimpleDateFormat("EEE d MMM", Locale.getDefault()).format(day)
             }
         }
     }
@@ -422,10 +457,10 @@ private object WidgetRenderer {
     }
 
     private fun renderEvents(context: Context, views: RemoteViews, style: WidgetStyle, widgetId: Int, p: Payload, now: Long) {
-        val left = p.eventsLeftToday(now)
+        val count = p.upcoming(now).sumOf { it.second.size }
         views.setTextViewText(
             R.id.events_header,
-            if (left.isEmpty()) "Today" else "Today · ${left.size} ${if (left.size == 1) "event" else "events"}",
+            if (count == 0) "Upcoming" else "Upcoming · $count ${if (count == 1) "event" else "events"}",
         )
         val adapter = Intent(context, EventsWidgetService::class.java).apply {
             putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
@@ -439,19 +474,10 @@ private object WidgetRenderer {
 
         val (title, subtitle) = when {
             !p.calendarAllowed -> "Calendar not connected" to "Open My Day to show your events here"
-            p.eventsToday().isEmpty() -> "No events today" to tomorrowSummary(p)
-            else -> "No more events today" to tomorrowSummary(p)
+            else -> "No events this week" to "Nothing on your calendars for the next 7 days"
         }
         views.setTextViewText(R.id.empty_title, title)
         views.setTextViewText(R.id.empty_subtitle, subtitle)
-    }
-
-    private fun tomorrowSummary(p: Payload): String {
-        val events = p.eventsTomorrow()
-        if (events.isEmpty()) return "Nothing on tomorrow either"
-        val count = "${events.size} ${if (events.size == 1) "event" else "events"}"
-        val first = events.firstOrNull { !it.allDay } ?: return "Tomorrow: $count, all day"
-        return "Tomorrow: $count, first at ${formatTime(first.start, p.use24h)}"
     }
 }
 
@@ -480,7 +506,12 @@ class EventsWidgetService : RemoteViewsService() {
 
 private class EventsFactory(private val context: Context, private val style: WidgetStyle) :
     RemoteViewsService.RemoteViewsFactory {
-    private var events: List<Event> = emptyList()
+    /** A day's heading ("Tomorrow") or an event under it. */
+    private sealed interface Row
+    private data class DayRow(val label: String) : Row
+    private data class EventRow(val event: Event) : Row
+
+    private var rows: List<Row> = emptyList()
     private var use24h = false
 
     override fun onCreate() {}
@@ -488,16 +519,31 @@ private class EventsFactory(private val context: Context, private val style: Wid
     override fun onDataSetChanged() {
         val p = Payload.load(HomeWidgetPlugin.getData(context))
         use24h = p?.use24h ?: false
-        events = if (p?.calendarAllowed == true) p.eventsLeftToday(System.currentTimeMillis()) else emptyList()
+        val days = if (p?.calendarAllowed == true) p.upcoming(System.currentTimeMillis()) else emptyList()
+        rows = days.flatMap { (label, events) -> listOf<Row>(DayRow(label)) + events.map { EventRow(it) } }
     }
 
     override fun onDestroy() {}
 
-    override fun getCount(): Int = events.size
+    override fun getCount(): Int = rows.size
 
     override fun getViewAt(position: Int): RemoteViews {
+        return when (val row = rows.getOrNull(position)) {
+            is DayRow -> RemoteViews(context.packageName, R.layout.widget_day_header).apply {
+                setTextViewText(R.id.day_label, row.label)
+                setTextColor(
+                    R.id.day_label,
+                    context.getColor(if (row.label == "Today") R.color.widget_accent_text else R.color.widget_fg),
+                )
+                setOnClickFillInIntent(R.id.day_row, Intent())
+            }
+            is EventRow -> eventView(row.event)
+            null -> RemoteViews(context.packageName, style.rowLayout)
+        }
+    }
+
+    private fun eventView(e: Event): RemoteViews {
         val views = RemoteViews(context.packageName, style.rowLayout)
-        val e = events.getOrNull(position) ?: return views
         val now = System.currentTimeMillis()
         val live = !e.allDay && e.start <= now
         views.setInt(R.id.event_dot, "setColorFilter", e.color)
@@ -516,7 +562,7 @@ private class EventsFactory(private val context: Context, private val style: Wid
 
     override fun getLoadingView(): RemoteViews? = null
 
-    override fun getViewTypeCount(): Int = 1
+    override fun getViewTypeCount(): Int = 2
 
     override fun getItemId(position: Int): Long = position.toLong()
 

@@ -30,6 +30,8 @@ struct Payload: Decodable {
         let end: Double
         let allDay: Bool
         let color: String
+        /// The day it is listed under (yyyy-MM-dd); only in "upcoming".
+        let day: String?
         var startDate: Date { Date(timeIntervalSince1970: start / 1000) }
         var endDate: Date { Date(timeIntervalSince1970: end / 1000) }
     }
@@ -55,6 +57,8 @@ struct Payload: Decodable {
     let calendarAllowed: Bool?
     let weather: Weather?
     let days: [Day]
+    /// The coming week's events, in order.
+    let upcoming: [Event]?
 
     static func load() -> Payload? {
         guard let text = UserDefaults(suiteName: appGroup)?.string(forKey: payloadKey),
@@ -99,8 +103,22 @@ struct DayState {
         prayers.first { $0.date > now } ?? tomorrow?.prayers.first(where: \.prayer)
     }
 
+    /// Events still to come this week (today's only, from an older app).
     var events: [Payload.Event] {
-        today?.events.filter { $0.allDay || $0.endDate > now } ?? []
+        let startOfToday = Calendar.current.startOfDay(for: now)
+        return (payload?.upcoming ?? today?.events ?? []).filter {
+            $0.allDay ? ($0.endDate > startOfToday || $0.endDate == $0.startDate) : $0.endDate > now
+        }
+    }
+
+    /// "Tomorrow" or e.g. "Sat 19" for an event not listed under today.
+    func dayPrefix(_ e: Payload.Event) -> String? {
+        let cal = Calendar.current
+        let day = cal.startOfDay(for: e.startDate)
+        let today = cal.startOfDay(for: now)
+        guard day > today else { return nil }
+        if cal.isDate(day, inSameDayAs: cal.date(byAdding: .day, value: 1, to: today)!) { return "Tomorrow" }
+        return format(day, "EEE d")
     }
 
     var use24h: Bool { payload?.use24h ?? false }
@@ -119,18 +137,9 @@ struct DayState {
         return startOfHour.addingTimeInterval(-Double(shown) * 3600)
     }
 
-    /// E.g. "Tomorrow: 3 events, first at 8:30 AM".
-    var tomorrowSummary: String {
-        let events = tomorrow?.events ?? []
-        if events.isEmpty { return "Nothing on tomorrow either" }
-        let count = "\(events.count) \(events.count == 1 ? "event" : "events")"
-        guard let first = events.first(where: { !$0.allDay }) else { return "Tomorrow: \(count), all day" }
-        return "Tomorrow: \(count), first at \(time(first.startDate))"
-    }
-
     var noEventsTitle: String {
         if payload?.calendarAllowed == false { return "Calendar not connected" }
-        return (today?.events.isEmpty ?? true) ? "No events today" : "No more events today"
+        return "No events this week"
     }
 
     func clock(_ d: Date) -> String { format(d, use24h ? "HH:mm" : "h:mm") }
@@ -320,6 +329,9 @@ private struct EventLine: View {
         let live = !e.allDay && e.startDate <= s.now
         HStack(spacing: 8) {
             Circle().fill(Color(hex: e.color)).frame(width: 8, height: 8)
+            if let day = s.dayPrefix(e) {
+                Text(day).font(.system(size: 12, weight: .semibold)).foregroundStyle(.secondary)
+            }
             Text(e.allDay ? "All day" : live ? "Now" : s.time(e.startDate))
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(live ? Palette.sunrise : .primary)
@@ -380,10 +392,10 @@ private struct MediumView: View {
                 if let e = s.events.first {
                     EventLine(e: e, s: s)
                     if s.events.count > 1 {
-                        Text("+\(s.events.count - 1) more").font(.system(size: 11, weight: .semibold)).foregroundStyle(t.muted)
+                        Text("+\(s.events.count - 1) more this week").font(.system(size: 11, weight: .semibold)).foregroundStyle(t.muted)
                     }
                 } else {
-                    (Text(s.noEventsTitle).bold().foregroundColor(t.fg) + Text(" · " + (s.payload?.calendarAllowed == false ? "Open My Day" : s.tomorrowSummary)))
+                    (Text(s.noEventsTitle).bold().foregroundColor(t.fg) + Text(s.payload?.calendarAllowed == false ? " · Open My Day" : ""))
                         .font(.system(size: 11)).foregroundStyle(t.muted).lineLimit(1)
                 }
                 Spacer(minLength: 4)
@@ -437,7 +449,7 @@ struct MyDayWidget: Widget {
             MyDayWidgetView(entry: entry)
         }
         .configurationDisplayName("My Day")
-        .description("Time, weather, prayer times and today's events.")
+        .description("Time, weather, prayer times and the week's events.")
         .supportedFamilies([.systemMedium, .systemSmall])
     }
 }

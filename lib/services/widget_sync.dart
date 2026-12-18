@@ -138,7 +138,7 @@ class WidgetSync {
     }
 
     return {
-      'v': 3,
+      'v': 4,
       'updatedAt': DateTime.now().millisecondsSinceEpoch,
       'place': d.place?.name ?? 'Set location',
       'use24h': s.use24h,
@@ -156,6 +156,19 @@ class WidgetSync {
               'icon': weatherIconKey(w.now.code, isDay: w.now.isDay),
               'desc': weatherLabel(w.now.code),
             },
+      // The coming week's events, each with the day it is listed under.
+      'upcoming': [
+        for (final g in d.upcoming(DateTime.now()))
+          for (final e in g.events)
+            {
+              'day': key.format(g.day),
+              'title': e.title,
+              'start': e.start.millisecondsSinceEpoch,
+              'end': e.end.millisecondsSinceEpoch,
+              'allDay': e.allDay,
+              'color': _hex(e.color),
+            },
+      ].take(60).toList(),
       // The coming hours, for the Forecast widget.
       'hours': [
         for (final h in (w?.hours ?? const <HourWeather>[])

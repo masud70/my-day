@@ -22,13 +22,13 @@ class WidgetDesign {
 }
 
 const widgetDesigns = [
-  WidgetDesign('Classic', '4 × 3', "Time and weather, prayer times and today's events, all in one place.",
+  WidgetDesign('Classic', '4 × 3', "Time and weather, prayer times and the week's events, all in one place.",
       'app.myday.my_day.MyDayWidget', 'classic'),
   WidgetDesign('Glance', '4 × 1', 'A slim band: time, date, the next prayer and the temperature.',
       'app.myday.my_day.GlanceWidget', 'glance'),
   WidgetDesign('Prayer', '4 × 2', 'The next prayer large, how far through the current one you are, and all five times.',
       'app.myday.my_day.PrayerWidget', 'prayer'),
-  WidgetDesign('Agenda', '4 × 3', "Today's events in a roomy list that scrolls, with the date and weather.",
+  WidgetDesign('Agenda', '4 × 3', "The next 7 days of events, grouped by day, in a list that scrolls.",
       'app.myday.my_day.AgendaWidget', 'agenda'),
   WidgetDesign('Forecast', '4 × 2', 'The weather now and over the next six hours, with the next prayer.',
       'app.myday.my_day.ForecastWidget', 'forecast'),

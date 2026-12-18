@@ -5,7 +5,6 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../models/models.dart';
 import '../services/day_repository.dart';
 import '../services/prayer_service.dart';
 import '../services/weather_service.dart';
@@ -220,9 +219,10 @@ class _EventsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final store = context.read<DayStore>();
+    final theme = Theme.of(context);
     final d = data;
-    final all = d?.eventsOn(now) ?? <CalEvent>[];
-    final events = all.where((e) => e.allDay || e.end.isAfter(now)).toList();
+    final days = d?.upcoming(now) ?? const [];
+    final count = days.fold<int>(0, (n, g) => n + g.events.length);
 
     final Widget child;
     if (d != null && !d.calendarAllowed) {
@@ -232,34 +232,41 @@ class _EventsCard extends StatelessWidget {
         subtitle: 'Allow calendar access to show Google and other calendars on this phone.',
         action: FilledButton.tonal(onPressed: store.connectCalendar, child: const Text('Allow calendar access')),
       );
-    } else if (events.isEmpty) {
-      child = _EmptyEvents(
+    } else if (days.isEmpty) {
+      child = const _EmptyEvents(
         icon: Icons.event_available_outlined,
-        title: all.isEmpty ? 'No events today' : 'No more events today',
-        subtitle: d == null ? '' : tomorrowSummary(d, now, use24h),
+        title: 'No events this week',
+        subtitle: 'Nothing on your calendars for the next 7 days.',
       );
     } else {
-      child = Column(children: [for (final e in events) EventRow(event: e, use24h: use24h, now: now)]);
+      // One section per day, under its date.
+      child = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (i, g) in days.indexed) ...[
+            Padding(
+              padding: EdgeInsets.only(top: i == 0 ? 2 : 14, bottom: 2),
+              child: Text(
+                dayLabel(g.day, now),
+                style: theme.textTheme.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: dayLabel(g.day, now) == 'Today' ? Brand.sunrise : theme.colorScheme.onSurface,
+                ),
+              ),
+            ),
+            for (final e in g.events) EventRow(event: e, use24h: use24h, now: now),
+          ],
+        ],
+      );
     }
 
     return SectionCard(
-      title: events.isEmpty ? 'Today' : 'Today · ${events.length} ${events.length == 1 ? 'event' : 'events'}',
-      trailing: Icon(Icons.chevron_right, color: Theme.of(context).colorScheme.onSurfaceVariant),
+      title: count == 0 ? 'Upcoming' : 'Upcoming · $count ${count == 1 ? 'event' : 'events'}',
+      trailing: Icon(Icons.chevron_right, color: theme.colorScheme.onSurfaceVariant),
       onTap: onOpen,
       child: child,
     );
   }
-}
-
-/// E.g. "Tomorrow: 3 events, first at 8:30 AM".
-String tomorrowSummary(DayData d, DateTime now, bool use24h) {
-  final tomorrow = DateTime(now.year, now.month, now.day + 1);
-  final events = d.eventsOn(tomorrow);
-  if (events.isEmpty) return 'Nothing on tomorrow either.';
-  final timed = events.where((e) => !e.allDay).toList();
-  final count = '${events.length} ${events.length == 1 ? 'event' : 'events'}';
-  if (timed.isEmpty) return 'Tomorrow: $count, all day.';
-  return 'Tomorrow: $count, first at ${fmtTime(timed.first.start, use24h)}.';
 }
 
 class _EmptyEvents extends StatelessWidget {
