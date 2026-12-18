@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Day: everything about today, at a glance</title>
+  <meta name="description" content="My Day puts the time, weather, prayer times and your calendar on your Android home screen, with six widget designs to choose from. Free and open source.">
+  <meta property="og:title" content="My Day">
+  <meta property="og:description" content="Time, weather, prayer times and your calendar on your home screen.">
+  <meta property="og:image" content="assets/icon.png">
+  <meta name="theme-color" content="#0E162C">
+  <link rel="icon" href="assets/favicon.png">
+  <style>
+    @font-face { font-family: Inter; font-weight: 400; src: url(assets/fonts/Inter-400.ttf) format("truetype"); font-display: swap; }
+    @font-face { font-family: Inter; font-weight: 600; src: url(assets/fonts/Inter-600.ttf) format("truetype"); font-display: swap; }
+    @font-face { font-family: "Space Grotesk"; font-weight: 700; src: url(assets/fonts/SpaceGrotesk-700.ttf) format("truetype"); font-display: swap; }
+
+    :root {
+      --bg: #0E162C;
+      --surface: #16213E;
+      --surface-2: #1B2748;
+      --line: #2C3A5C;
+      --text: #FFF4E0;
+      --muted: #AEB6C8;
+      --sun: #F5A524;
+      --radius: 22px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font: 400 17px/1.6 Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--sun); }
+    h1, h2, h3 { font-family: "Space Grotesk", Inter, sans-serif; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; margin: 0; }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+    /* Header */
+    header { padding: 20px 0; }
+    header .wrap { display: flex; align-items: center; gap: 12px; }
+    header img { width: 36px; height: 36px; border-radius: 9px; }
+    header .name { font-family: "Space Grotesk", sans-serif; font-weight: 700; font-size: 20px; }
+    header nav { margin-left: auto; display: flex; gap: 22px; font-size: 15px; }
+    header nav a { color: var(--muted); text-decoration: none; }
+    header nav a:hover { color: var(--text); }
+
+    /* Hero */
+    .hero { padding: 56px 0 72px; display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 48px; align-items: center; }
+    .hero h1 { font-size: clamp(40px, 6vw, 64px); }
+    .hero h1 span { color: var(--sun); }
+    .hero p.lead { color: var(--muted); font-size: 19px; margin: 20px 0 30px; max-width: 34em; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 10px;
+      padding: 14px 22px; border-radius: 14px; font-weight: 600; text-decoration: none; font-size: 16px;
+    }
+    .btn.primary { background: var(--sun); color: #16213E; }
+    .btn.primary:hover { background: #ffb73d; }
+    .btn.ghost { border: 1px solid var(--line); color: var(--text); }
+    .btn.ghost:hover { background: var(--surface); }
+    .btn svg { width: 20px; height: 20px; }
+    .release { margin-top: 14px; color: var(--muted); font-size: 14px; min-height: 1.6em; }
+    .hero-art { position: relative; display: flex; justify-content: center; }
+    .phone {
+      width: min(380px, 100%); padding: 22px 16px 28px; border-radius: 36px;
+      background: linear-gradient(160deg, #3B4D7A 0%, #283A66 45%, #6B4A5E 100%);
+      border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+    }
+    .phone img { display: block; width: 100%; height: auto; }
+    .phone img + img { margin-top: 14px; }
+
+    /* Sections */
+    section { padding: 64px 0; border-top: 1px solid rgba(44, 58, 92, 0.6); }
+    .eyebrow { color: var(--sun); font-weight: 600; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 10px; }
+    section h2 { font-size: clamp(28px, 4vw, 40px); }
+    section p.intro { color: var(--muted); max-width: 40em; margin: 14px 0 36px; }
+
+    .widgets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .widget {
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+      overflow: hidden; display: flex; flex-direction: column;
+    }
+    .widget .shot {
+      background: linear-gradient(135deg, #5B6478, #2C3A5C); padding: 20px;
+      display: flex; align-items: center; justify-content: center; height: 260px;
+    }
+    .widget .shot img { max-width: 100%; max-height: 100%; height: auto; }
+    .widget .info { padding: 16px 18px 20px; }
+    .widget h3 { font-size: 19px; display: flex; align-items: center; gap: 10px; }
+    .chip { font: 600 12px Inter, sans-serif; color: var(--muted); border: 1px solid var(--line); border-radius: 8px; padding: 2px 8px; letter-spacing: 0; }
+    .widget p { color: var(--muted); margin: 6px 0 0; font-size: 15px; line-height: 1.5; }
+
+    .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .feature { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
+    .feature .icon {
+      width: 44px; height: 44px; border-radius: 12px; background: var(--surface-2);
+      display: flex; align-items: center; justify-content: center; margin-bottom: 14px; color: var(--sun);
+    }
+    .feature .icon svg { width: 24px; height: 24px; }
+    .feature h3 { font-size: 19px; margin-bottom: 6px; }
+    .feature p { color: var(--muted); margin: 0; font-size: 15px; line-height: 1.55; }
+
+    .steps { counter-reset: step; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; list-style: none; padding: 0; margin: 0; }
+    .steps li { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; color: var(--muted); font-size: 15px; }
+    .steps li::before {
+      counter-increment: step; content: counter(step);
+      display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%;
+      background: var(--sun); color: #16213E; font-weight: 600; margin-bottom: 14px;
+    }
+    .steps strong { color: var(--text); display: block; font-size: 17px; margin-bottom: 4px; }
+    .note { margin-top: 20px; color: var(--muted); font-size: 15px; background: var(--surface); border: 1px solid var(--line); border-left: 3px solid var(--sun); border-radius: 12px; padding: 14px 18px; }
+
+    footer { border-top: 1px solid rgba(44, 58, 92, 0.6); padding: 32px 0 48px; color: var(--muted); font-size: 14px; }
+    footer .wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; }
+
+    @media (max-width: 880px) {
+      .hero { grid-template-columns: 1fr; padding-top: 24px; }
+      .widgets, .features, .steps { grid-template-columns: 1fr 1fr; }
+      header nav { display: none; }
+    }
+    @media (max-width: 560px) {
+      .widgets, .features, .steps { grid-template-columns: 1fr; }
+      .wrap { padding: 0 18px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <img src="assets/icon.png" alt="">
+      <span class="name">My Day</span>
+      <nav>
+        <a href="#widgets">Widgets</a>
+        <a href="#features">Features</a>
+        <a href="#install">Install</a>
+        <a href="https://github.com/masud70/my-day">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap hero">
+      <div>
+        <h1>Everything about today, <span>at a glance.</span></h1>
+        <p class="lead">My Day puts the time, the weather, prayer times and your calendar on your home screen. Open the app for the full forecast, every prayer and your whole month.</p>
+        <div class="actions">
+          <a class="btn primary" id="download" href="https://github.com/masud70/my-day/releases/latest/download/my-day.apk">
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 20h14v-2H5v2zM19 9h-4V3H9v6H5l7 7 7-7z"/></svg>
+            Download for Android
+          </a>
+          <a class="btn ghost" href="https://github.com/masud70/my-day/releases">All releases</a>
+        </div>
+        <div class="release" id="release">Free and open source. No account, no ads.</div>
+      </div>
+      <div class="hero-art">
+        <div class="phone">
+          <img src="assets/widgets/classic.webp" width="600" height="604" alt="The Classic widget: time, weather, prayer times and today's events">
+          <img src="assets/widgets/glance.webp" width="600" height="176" alt="The Glance widget: a slim band with the time, next prayer and temperature">
+        </div>
+      </div>
+    </div>
+
+    <section id="widgets">
+      <div class="wrap">
+        <div class="eyebrow">Widgets</div>
+        <h2>Six designs. Pick one, or a few.</h2>
+        <p class="intro">Every widget keeps time on its own and redraws at each prayer time, at the start and end of your events, and at midnight, so it stays right even when the app is closed. Tap any part to open that tab in the app.</p>
+        <div class="widgets">
+          <article class="widget">
+            <div class="shot"><img src="assets/widgets/classic.webp" alt="Classic widget" loading="lazy"></div>
+            <div class="info"><h3>Classic <span class="chip">4 × 3</span></h3><p>Time and weather, prayer times and today's events, all in one place. Events scroll.</p></div>
+          </article>
+          <article class="widget">
+            <div class="shot"><img src="assets/widgets/glance.webp" alt="Glance widget" loading="lazy"></div>
+            <div class="info"><h3>Glance <span class="chip">4 × 1</span></h3><p>A slim band: time, date, the next prayer and the temperature.</p></div>
+          </article>
+          <article class="widget">
+            <div class="shot"><img src="assets/widgets/prayer.webp" alt="Prayer widget" loading="lazy"></div>
+            <div class="info"><h3>Prayer <span class="chip">4 × 2</span></h3><p>The next prayer large, how far through the current one you are, and all five times.</p></div>
+          </article>
+          <article class="widget">
+            <div class="shot"><img src="assets/widgets/agenda.webp" alt="Agenda widget" loading="lazy"></div>
+            <div class="info"><h3>Agenda <span class="chip">4 × 3</span></h3><p>Today's events in a roomy list, with the date and weather.</p></div>
+          </article>
+          <article class="widget">
+            <div class="shot"><img src="assets/widgets/forecast.webp" alt="Forecast widget" loading="lazy"></div>
+            <div class="info"><h3>Forecast <span class="chip">4 × 2</span></h3><p>The weather now and over the next six hours, with the next prayer.</p></div>
+          </article>
+          <article class="widget">
+            <div class="shot"><img src="assets/widgets/square.webp" alt="Square widget" loading="lazy"></div>
+            <div class="info"><h3>Square <span class="chip">2 × 2</span></h3><p>A small poster on a sunrise gradient: time, temperature and the next prayer.</p></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
+      <div class="wrap">
+        <div class="eyebrow">In the app</div>
+        <h2>One tab for each part of your day.</h2>
+        <p class="intro">Home sums up the day. Weather, Prayer and Calendar go into detail. The app opens instantly with what it knew last time, then updates quietly.</p>
+        <div class="features">
+          <div class="feature">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM19 18H6c-2.21 0-4-1.79-4-4s1.79-4 4-4h.71C7.37 7.69 9.48 6 12 6c3.04 0 5.5 2.46 5.5 5.5v.5H19c1.66 0 3 1.34 3 3s-1.34 3-3 3z"/></svg></div>
+            <h3>Weather</h3>
+            <p>Temperature with feels-like, the next 24 hours as a curve, and a 7, 14 or 30-day forecast. Refreshed every minute while the app is open.</p>
+          </div>
+          <div class="feature">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67V7z"/></svg></div>
+            <h3>Prayer times</h3>
+            <p>Worked out on your phone, so they work offline. Choose the calculation method and Asr time. A countdown appears in the last 30 minutes before each prayer.</p>
+          </div>
+          <div class="feature">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2zm-7 5h5v5h-5z"/></svg></div>
+            <h3>Calendar</h3>
+            <p>Events from the calendars on your phone, Google Calendar included. Swipe between months; pick which calendars to show.</p>
+          </div>
+          <div class="feature">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg></div>
+            <h3>Follows you</h3>
+            <p>Uses your location, checked every 5 minutes, or a city you choose. Prayer times and the forecast follow when you move.</p>
+          </div>
+          <div class="feature">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM2 13h2a1 1 0 0 0 0-2H2a1 1 0 0 0 0 2zm18 0h2a1 1 0 0 0 0-2h-2a1 1 0 0 0 0 2zM11 2v2a1 1 0 0 0 2 0V2a1 1 0 0 0-2 0zm0 18v2a1 1 0 0 0 2 0v-2a1 1 0 0 0-2 0zM5.99 4.58a1 1 0 0 0-1.41 1.41l1.06 1.06a1 1 0 0 0 1.41-1.41L5.99 4.58zm12.37 12.37a1 1 0 0 0-1.41 1.41l1.06 1.06a1 1 0 0 0 1.41-1.41l-1.06-1.06zm1.06-10.96a1 1 0 0 0-1.41-1.41l-1.06 1.06a1 1 0 0 0 1.41 1.41l1.06-1.06zM7.05 18.36a1 1 0 0 0-1.41-1.41l-1.06 1.06a1 1 0 0 0 1.41 1.41l1.06-1.06z"/></svg></div>
+            <h3>Your way</h3>
+            <p>°C or °F, 12 or 24-hour time, seconds on or off, and the Hijri date if you want it. Light and dark, following your phone.</p>
+          </div>
+          <div class="feature">
+            <div class="icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1 3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></svg></div>
+            <h3>Private</h3>
+            <p>No account, no ads, no tracking. Your location is sent only to Open-Meteo for the weather. Your events never leave your phone.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="install">
+      <div class="wrap">
+        <div class="eyebrow">Install</div>
+        <h2>Ready in a minute.</h2>
+        <p class="intro">My Day isn't on the Play Store yet, so you install it straight from here. It needs Android 7 or later.</p>
+        <ol class="steps">
+          <li><strong>Download</strong>Tap <a href="https://github.com/masud70/my-day/releases/latest/download/my-day.apk">Download for Android</a> on your phone. For an older 32-bit phone, use <a href="https://github.com/masud70/my-day/releases/latest/download/my-day-armv7.apk">this version</a> instead.</li>
+          <li><strong>Open the file</strong>Your phone may ask you to allow installs from your browser or file manager. Allow it, then tap Install.</li>
+          <li><strong>Add a widget</strong>Open My Day, go to Settings › Widget designs and tap Add. Or touch and hold your home screen, tap Widgets and find My Day.</li>
+        </ol>
+        <p class="note">On Xiaomi, Redmi and POCO phones, the Add button works once you allow My Day's <strong>Home screen shortcuts</strong> permission. The app shows you where.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>My Day is open source. Weather by <a href="https://open-meteo.com">Open-Meteo</a>.</span>
+      <span><a href="https://github.com/masud70/my-day">Source code</a> · <a href="https://github.com/masud70/my-day/releases">Releases</a></span>
+    </div>
+  </footer>
+
+  <script>
+    // Show the latest release's version, date and size under the button.
+    fetch('https://api.github.com/repos/masud70/my-day/releases/latest')
+      .then(r => (r.ok ? r.json() : null))
+      .then(rel => {
+        if (!rel) return;
+        const apk = (rel.assets || []).find(a => a.name === 'my-day.apk');
+        const date = new Date(rel.published_at).toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+        const size = apk ? ` · ${(apk.size / 1048576).toFixed(1)} MB` : '';
+        document.getElementById('release').textContent = `${rel.name} · ${date}${size} · free and open source`;
+      })
+      .catch(() => {});
+  </script>
+</body>
+</html>

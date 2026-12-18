@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_description">Time, weather, prayer times and today\'s events</string>
+    <string name="widget_name_classic">My Day</string>
+    <string name="widget_name_glance">My Day · Glance</string>
+    <string name="widget_name_prayer">My Day · Prayer</string>
+    <string name="widget_name_agenda">My Day · Agenda</string>
+    <string name="widget_name_forecast">My Day · Forecast</string>
+    <string name="widget_name_square">My Day · Square</string>
+    <string name="widget_desc_classic">Everything at once: time, weather, prayers and today\'s events</string>
+    <string name="widget_desc_glance">A slim band: time, date, next prayer and temperature</string>
+    <string name="widget_desc_prayer">The next prayer, large, with all five times</string>
+    <string name="widget_desc_agenda">Today\'s events, with the date and weather</string>
+    <string name="widget_desc_forecast">The weather now and over the next hours</string>
+    <string name="widget_desc_square">A small square: time, temperature and next prayer</string>
+</resources>

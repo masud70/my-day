@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_bg">#FF16213E</color>
+    <color name="widget_fg">#FFFFF4E0</color>
+    <color name="widget_muted">#FFAEB6C8</color>
+    <color name="widget_line">#FF2C3A5C</color>
+    <color name="widget_accent">#FFF5A524</color>
+    <color name="widget_on_accent">#FF16213E</color>
+    <!-- Amber for text: darker on white so it is readable. -->
+    <color name="widget_accent_text">#FFF5A524</color>
+    <!-- Glance widget: see-through. -->
+    <color name="widget_glass">#D916213E</color>
+    <!-- Square widget text on its fixed sunrise gradient. -->
+    <color name="poster_fg">#FFFFF4E0</color>
+    <color name="poster_muted">#FFE8DCC8</color>
+</resources>
